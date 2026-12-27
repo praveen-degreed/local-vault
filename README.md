@@ -1,56 +1,163 @@
-# Welcome to your Expo app 👋
+# LocalVault
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A personal password manager for Android. Passwords are stored encrypted on the phone. Nothing is sent
+anywhere unless you turn on one of two optional features: an encrypted backup to your own Google Drive,
+and downloading a website's icon.
 
-## Get started
+Built with React Native and Expo (SDK 58), TypeScript. Android first; an iPhone build is planned.
 
-1. Install dependencies
+![Vault list](design/screens/vault-icons.png)
 
-   ```bash
-   npm install
-   ```
+More screenshots are in [design/screens](design/screens), including [dark mode](design/screens/dark-mode.png).
 
-2. Start the app
+## What it does
 
-   ```bash
-   npx expo start
-   ```
+| Area | Details |
+| --- | --- |
+| Vault | Add, edit, delete and search entries (name, username, password, website, notes, category). |
+| Unlock | Master password, or fingerprint. Locks when you leave the app (at once, 1 or 5 minutes). |
+| Wrong tries | The 5th wrong password starts a 30 second wait that doubles each time, up to 1 hour. It survives a restart. |
+| Recovery code | A printed code, shown once at setup, that opens the vault if the master password is forgotten. |
+| Generator | Random passwords, 8 to 40 characters, without look-alike characters. |
+| Safety score | Flags weak and reused passwords and gives a score out of 100. |
+| Protections | Screenshots blocked, clipboard cleared after 15, 30 or 60 seconds, app hidden in the recent-apps list. |
+| Backup file | Export one encrypted file to a folder you choose; restore it on any phone with the master password. |
+| Google Drive | Optional. The same encrypted backup, saved by itself after every change to a hidden app folder. |
+| Icons | 86 built-in brand icons. Optionally, the icon of an entry's own website (off by default). |
 
-In the output, you'll find options to open the app in a
+Not included: autofill into other apps, one-time codes, iPhone build.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## How the data is protected
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- **Vault key.** A random 256-bit key encrypts the whole database (SQLite with SQLCipher). It is held in
+  memory only while the vault is unlocked and is wiped on lock.
+- **Master password.** Never stored. scrypt (N=2^15, r=8, p=1, 16-byte salt) turns it into a key that
+  wraps the vault key with AES-256-GCM. The readable header is bound to the ciphertext, so tampering fails.
+- **Recovery code.** 160 random bits, written as 8 groups of 4 characters. It wraps a second copy of the
+  same vault key.
+- **Fingerprint.** A copy of the vault key sits in the Android Keystore and is released only after the
+  phone confirms a fingerprint or face.
+- **Changing the master password** re-wraps the vault key. Entries are not re-encrypted.
+- **Backups.** An exported file is encrypted from the master password. The Drive backup is encrypted with
+  the vault key and stored next to that key wrapped by the master password, so it can be made without
+  asking for the password and still needs it to open. Neither holds anything readable.
+- **Phone settings.** `allowBackup` is off, there is no analytics and no crash reporting.
 
-## Get a fresh project
+If both the master password and the recovery code are lost, the vault cannot be opened by anyone.
 
-When you're ready, run:
+### What leaves the phone
 
-```bash
-npm run reset-project
+| Feature | Default | What is sent, and to whom |
+| --- | --- | --- |
+| Google Drive backup | Off | The encrypted backup, to a hidden folder of your own Drive (scope `drive.appdata`). The app cannot see the rest of your Drive. |
+| Site icons | Off | One request for an icon to the entry's own website, when no built-in icon matches. No third party is involved. |
+
+With both off, the app makes no network requests.
+
+## Project layout
+
+```
+src/app/          screens (Expo Router): setup, unlock, tabs, entry, backup, restore
+src/screens/      welcome and unlock screens
+src/components/   buttons, fields, tiles, screen frames
+src/crypto/       key derivation, AES-GCM sealing, envelopes, recovery code
+src/vault/        database, entries, session, settings, generator, safety score, backup, Drive, icons
+scripts/          build-brand-icons.mjs (regenerates the built-in icon data)
+design/           plan, clickable prototypes, screenshots
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Develop
 
-### Other setup steps
+Requires Node 22.13 or newer, JDK 17 and the Android SDK. The app uses native modules, so it runs as a
+development build, not in Expo Go.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npm ci
+```
 
-## Learn more
+```bash
+npx @expo/agent-cli dev --android
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Checks:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+npx tsc --noEmit
+```
 
-## Join the community
+```bash
+npm run lint
+```
 
-Join our community of developers creating universal apps.
+```bash
+npx jest
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The tests cover the encryption, the database, backups, the generator, the safety score, icons and the
+Drive logic. The app's native scrypt is replaced in tests by a reference implementation with the same
+contract, and one test checks the result against the published RFC 7914 vector.
+
+To add a built-in icon, add a line to `scripts/build-brand-icons.mjs` and run:
+
+```bash
+node scripts/build-brand-icons.mjs
+```
+
+## Build the app for a phone
+
+`android/` is generated and not committed. Build an APK for phones (arm64):
+
+```bash
+npx expo prebuild --platform android
+```
+
+```bash
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+```
+
+The result, `android/app/build/outputs/apk/release/app-release.apk`, is signed with the shared development
+key. For a build you rely on, sign it with your own key (kept outside the repository):
+
+```bash
+zipalign -f -p 4 app-release.apk aligned.apk
+```
+
+```bash
+apksigner sign --ks /path/to/your.jks --ks-key-alias your-alias --out LocalVault.apk aligned.apk
+```
+
+Android only installs an update over an app signed with the same key. Losing the key means uninstalling
+the app, which deletes its vault, so back the key up.
+
+## Google Drive setup
+
+The app holds no Google credentials. Google recognises it by package name and signing fingerprint, so
+each signing key needs its own entry in a Google Cloud project:
+
+1. Create a project and enable the **Google Drive API**.
+2. Set up the consent screen (audience External) and add your Google account as a test user.
+3. Add the scope `https://www.googleapis.com/auth/drive.appdata`.
+4. Create an OAuth client of type **Android** with package `com.localvault.app` and the SHA-1 of the key
+   that signed the app. Create one client per key (development key and your own key).
+
+Print a key's SHA-1 with:
+
+```bash
+keytool -list -v -keystore /path/to/your.jks
+```
+
+Sign-in error code 10 means the package name or SHA-1 in the console does not match the installed app.
+While the Google project is in "Testing", Google expires the sign-in after about 7 days and the app asks
+you to sign in again.
+
+## CI
+
+[.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every push and pull request: type check,
+lint and all tests. On the main branch it also builds the Android APK and keeps it for 14 days as a
+workflow artifact. That APK is signed with the development key, because the real signing key is not
+stored on GitHub.
+
+## Licences of bundled material
+
+The built-in brand icons are generated from [simple-icons](https://github.com/simple-icons/simple-icons)
+(CC0). Brand names and logos belong to their owners.
