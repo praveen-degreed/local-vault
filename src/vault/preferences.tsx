@@ -12,6 +12,10 @@ export type Preferences = {
   lastBackupAt: number | null;
   /** Downloads an icon from an entry's own website when no built-in icon matches. Off unless turned on. */
   siteIcons: boolean;
+  /** The Google account Drive backup is connected to, or null when not connected. */
+  driveEmail: string | null;
+  /** When the backup was last saved to Google Drive, in milliseconds since 1970. */
+  lastDriveBackupAt: number | null;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -20,6 +24,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   blockScreenshots: true,
   lastBackupAt: null,
   siteIcons: false,
+  driveEmail: null,
+  lastDriveBackupAt: null,
 };
 
 export const AUTO_LOCK_CHOICES = [

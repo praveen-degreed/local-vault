@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { PrimaryButton } from '@/components/buttons';
+import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { ErrorText, PasswordField } from '@/components/fields';
 import { PlainScreen } from '@/components/plain-screen';
 import { RecoveryCodeCard } from '@/components/recovery-code-card';
@@ -11,6 +11,8 @@ import { createRecoveryCode } from '@/crypto/recovery-code';
 import { useTheme } from '@/hooks/use-theme';
 import { parseBackup, UnreadableBackupError } from '@/vault/backup';
 import { pickBackupFile } from '@/vault/backup-files';
+import { downloadDriveBackup, DriveError } from '@/vault/drive';
+import { connectDrive, withDrive } from '@/vault/drive-account';
 import type { Entry } from '@/vault/entry';
 import { useVault } from '@/vault/session';
 
@@ -25,14 +27,24 @@ export default function RestoreScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function openBackup() {
+  /** The encrypted backup from Google Drive, after signing in. Null when the person backs out. */
+  async function fetchFromDrive(): Promise<string | null> {
+    if ((await connectDrive()) == null) return null;
+    const text = await withDrive((token) => downloadDriveBackup(token));
+    if (text == null) setError('There is no LocalVault backup in that Google account.');
+    return text;
+  }
+
+  async function openBackup(fromDrive = false) {
     setBusy(true);
     setError('');
     try {
-      const picked = await pickBackupFile();
-      if (picked != null) setRestored(parseBackup(await decryptBackup(password, picked.text)));
+      const text = fromDrive ? await fetchFromDrive() : ((await pickBackupFile())?.text ?? null);
+      if (text != null) setRestored(parseBackup(await decryptBackup(password, text)));
     } catch (problem) {
-      if (problem instanceof WrongPasswordError) setError('That password does not open this backup file.');
+      if (problem instanceof DriveError) {
+        setError(problem.reason === 'offline' ? 'No connection.' : 'Google Drive could not be reached.');
+      } else if (problem instanceof WrongPasswordError) setError('That password does not open this backup.');
       else if (problem instanceof UnreadableEnvelopeError || problem instanceof UnreadableBackupError) {
         setError('That file is not a LocalVault backup.');
       } else setError('The backup could not be opened.');
@@ -57,17 +69,25 @@ export default function RestoreScreen() {
       <PlainScreen
         onBack={() => router.back()}
         footer={
-          <PrimaryButton
-            label={busy ? 'Opening…' : 'Choose the backup file'}
-            disabled={busy || password === ''}
-            onPress={openBackup}
-          />
+          <>
+            <PrimaryButton
+              label={busy ? 'Opening…' : 'Choose the backup file'}
+              disabled={busy || password === ''}
+              onPress={() => openBackup()}
+            />
+            <SecondaryButton
+              label="Get it from Google Drive"
+              color={theme.accentText}
+              disabled={busy || password === ''}
+              onPress={() => openBackup(true)}
+            />
+          </>
         }>
         <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
           Restore from a backup file
         </Text>
         <Text style={[styles.body, { color: theme.textSecondary }]}>
-          Enter the master password the backup was made with, then choose the file. That password becomes the
+          Enter the master password the backup was made with, then choose the file or get it from Google Drive. That password becomes the
           master password on this phone.
         </Text>
         <PasswordField label="Master password of the backup" value={password} onChangeText={setPassword} />
