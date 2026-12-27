@@ -13,6 +13,7 @@ jest.mock('@/crypto/scrypt', () => ({
 
 const gmail: Entry = {
   id: 'a1',
+  icon: null,
   title: 'Gmail',
   username: 'me@example.com',
   password: 'Sunny-Lake-48!rT',
@@ -57,6 +58,32 @@ describe('backup contents', () => {
     ['an entry that is not an object', wrap(['Gmail'])],
   ])('rejects %s', (_name, contents) => {
     expect(() => parseBackup(contents)).toThrow(UnreadableBackupError);
+  });
+});
+
+describe('icons in a backup', () => {
+  const ICON = 'data:image/png;base64,iVBORw0KGgo=';
+
+  it('come back with their entries', () => {
+    const withIcon = { ...gmail, icon: ICON };
+
+    expect(parseBackup(serializeBackup([withIcon], 0))).toEqual([withIcon]);
+  });
+
+  it('are empty for a backup made before icons existed', () => {
+    const { icon, ...old } = gmail;
+
+    expect(icon).toBeNull();
+    expect(parseBackup(wrap([old]))).toEqual([gmail]);
+  });
+
+  it.each([
+    ['a web address', 'https://example.com/icon.png'],
+    ['an SVG, which can carry scripts', 'data:image/svg+xml;base64,PHN2Zz4='],
+    ['not text', 42],
+    ['far too large', `data:image/png;base64,${'A'.repeat(300_001)}`],
+  ])('refuse an icon that is %s', (_name, icon) => {
+    expect(() => parseBackup(wrap([{ ...gmail, icon }]))).toThrow(UnreadableBackupError);
   });
 });
 

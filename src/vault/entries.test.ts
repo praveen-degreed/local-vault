@@ -1,4 +1,13 @@
-import { addEntry, deleteEntry, findEntry, listEntries, migrate, replaceAllEntries, updateEntry } from './entries';
+import {
+  addEntry,
+  deleteEntry,
+  findEntry,
+  listEntries,
+  migrate,
+  replaceAllEntries,
+  setEntryIcon,
+  updateEntry,
+} from './entries';
 import type { SqlDatabase } from './entries';
 import type { Entry, EntryInput } from './entry';
 
@@ -66,7 +75,13 @@ describe('vault entries', () => {
 
     const saved = await addEntry(db, gmail, 1000);
 
-    expect(await findEntry(db, saved.id)).toEqual({ ...gmail, id: saved.id, createdAt: 1000, updatedAt: 1000 });
+    expect(await findEntry(db, saved.id)).toEqual({
+      ...gmail,
+      id: saved.id,
+      icon: null,
+      createdAt: 1000,
+      updatedAt: 1000,
+    });
   });
 
   it('gives every entry its own id', async () => {
@@ -122,7 +137,7 @@ describe('vault entries', () => {
   it('replaces the whole vault on restore', async () => {
     const db = await openMigrated();
     await addEntry(db, gmail);
-    const restored: Entry[] = [{ ...gmail, title: 'Restored', id: 'r1', createdAt: 5, updatedAt: 6 }];
+    const restored: Entry[] = [{ ...gmail, title: 'Restored', id: 'r1', icon: null, createdAt: 5, updatedAt: 6 }];
 
     await replaceAllEntries(db, restored);
 
@@ -132,10 +147,63 @@ describe('vault entries', () => {
   it('keeps the old vault when a restore fails part way', async () => {
     const db = await openMigrated();
     const kept = await addEntry(db, gmail);
-    const duplicate: Entry = { ...gmail, id: 'same', createdAt: 1, updatedAt: 1 };
+    const duplicate: Entry = { ...gmail, id: 'same', icon: null, createdAt: 1, updatedAt: 1 };
 
     await expect(replaceAllEntries(db, [duplicate, duplicate])).rejects.toThrow();
 
     expect((await listEntries(db)).map((entry) => entry.id)).toEqual([kept.id]);
+  });
+
+  describe('downloaded icon', () => {
+    const ICON = 'data:image/png;base64,AAEC';
+
+    it('starts empty and can be saved without counting as an edit', async () => {
+      const db = await openMigrated();
+      const added = await addEntry(db, gmail, 1000);
+
+      await setEntryIcon(db, added.id, ICON);
+
+      expect(added.icon).toBeNull();
+      expect(await findEntry(db, added.id)).toEqual({ ...added, icon: ICON });
+    });
+
+    it('is kept when the entry is edited but the website stays the same', async () => {
+      const db = await openMigrated();
+      const added = await addEntry(db, gmail);
+      await setEntryIcon(db, added.id, ICON);
+
+      const updated = await updateEntry(db, added.id, { ...gmail, password: 'Other-Pass-91!kL' });
+
+      expect(updated?.icon).toBe(ICON);
+    });
+
+    it('is dropped when the website changes, so a stale icon is never shown', async () => {
+      const db = await openMigrated();
+      const added = await addEntry(db, gmail);
+      await setEntryIcon(db, added.id, ICON);
+
+      const updated = await updateEntry(db, added.id, { ...gmail, website: 'example.org' });
+
+      expect(updated?.icon).toBeNull();
+    });
+
+    it('is added to a vault made before icons existed, keeping its entries', async () => {
+      const db = openMemoryDatabase();
+      await db.execAsync(`
+        CREATE TABLE entries (
+          id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL, username TEXT NOT NULL, password TEXT NOT NULL,
+          website TEXT NOT NULL, notes TEXT NOT NULL, category TEXT NOT NULL, color TEXT NOT NULL,
+          created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+        );
+        INSERT INTO entries VALUES ('old1', 'Old', 'me', 'Kept-Pass-73!qW', '', '', 'Home', '#B5341F', 1, 2);
+        PRAGMA user_version = 1;
+      `);
+
+      await migrate(db);
+
+      expect(await listEntries(db)).toEqual([expect.objectContaining({ id: 'old1', password: 'Kept-Pass-73!qW', icon: null })]);
+      await setEntryIcon(db, 'old1', ICON);
+      expect((await findEntry(db, 'old1'))?.icon).toBe(ICON);
+    });
   });
 });

@@ -10,6 +10,10 @@ export class UnreadableBackupError extends Error {
 
 const TEXT_FIELDS = ['id', 'title', 'username', 'password', 'website', 'notes', 'color'] as const;
 
+/** A downloaded icon is at most 200 KB, which is about 270,000 characters once encoded. */
+const MAX_ICON_LENGTH = 300_000;
+const ICON_PATTERN = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
+
 /** The plain contents of a backup, before encryption. */
 export function serializeBackup(entries: Entry[], now: number): string {
   return JSON.stringify({ version: 1, exportedAt: now, entries });
@@ -25,6 +29,10 @@ function toEntry(value: unknown, position: number): Entry {
   if (!CATEGORIES.includes(raw.category as Entry['category'])) {
     throw new UnreadableBackupError(`entry ${position} has an unknown category`);
   }
+  const icon = raw.icon ?? null;
+  if (icon !== null && (typeof icon !== 'string' || icon.length > MAX_ICON_LENGTH || !ICON_PATTERN.test(icon))) {
+    throw new UnreadableBackupError(`entry ${position} has an icon that is not an image`);
+  }
   if (typeof raw.createdAt !== 'number' || typeof raw.updatedAt !== 'number') {
     throw new UnreadableBackupError(`entry ${position} has no dates`);
   }
@@ -38,6 +46,7 @@ function toEntry(value: unknown, position: number): Entry {
     notes: raw.notes as string,
     category: raw.category as Entry['category'],
     color: raw.color as string,
+    icon,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };

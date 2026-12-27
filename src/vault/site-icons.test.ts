@@ -1,4 +1,4 @@
-import { detectImageType, fetchSiteIcon, getFetchableHost } from './site-icons';
+import { detectImageType, fetchSiteIcon, getFetchableHost, toDataUri } from './site-icons';
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3];
 const ICO = [0, 0, 1, 0, 1, 0, 16, 16];
@@ -50,13 +50,19 @@ describe('detectImageType', () => {
   });
 });
 
+describe('toDataUri', () => {
+  it('makes the address an image is stored and shown as', () => {
+    expect(toDataUri({ mime: 'image/png', base64: 'AAEC' })).toBe('data:image/png;base64,AAEC');
+  });
+});
+
 describe('fetchSiteIcon', () => {
   it('returns the first icon the site has', async () => {
     const { fetcher } = makeNetwork({ 'https://example.com/apple-touch-icon.png': { bytes: PNG } });
 
     expect(await fetchSiteIcon('example.com', fetcher)).toEqual({
       mime: 'image/png',
-      base64: Buffer.from(PNG).toString('base64'),
+      base64: btoa(String.fromCharCode(...PNG)),
     });
   });
 

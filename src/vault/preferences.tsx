@@ -10,9 +10,17 @@ export type Preferences = {
   blockScreenshots: boolean;
   /** When a backup file was last exported, in milliseconds since 1970. Null when never. */
   lastBackupAt: number | null;
+  /** Downloads an icon from an entry's own website when no built-in icon matches. Off unless turned on. */
+  siteIcons: boolean;
 };
 
-export const DEFAULT_PREFERENCES: Preferences = { autoLockSeconds: 0, clipboardSeconds: 30, blockScreenshots: true, lastBackupAt: null };
+export const DEFAULT_PREFERENCES: Preferences = {
+  autoLockSeconds: 0,
+  clipboardSeconds: 30,
+  blockScreenshots: true,
+  lastBackupAt: null,
+  siteIcons: false,
+};
 
 export const AUTO_LOCK_CHOICES = [
   { seconds: 0, label: 'At once' },

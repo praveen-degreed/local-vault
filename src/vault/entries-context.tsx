@@ -1,8 +1,11 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { addEntry, deleteEntry, listEntries, replaceAllEntries, updateEntry } from './entries';
+import { findBrandIcon } from './brand-icons';
+import { addEntry, deleteEntry, listEntries, replaceAllEntries, setEntryIcon, updateEntry } from './entries';
 import type { Entry, EntryInput } from './entry';
+import { usePreferences } from './preferences';
 import { useVault } from './session';
+import { fetchSiteIcon, toDataUri } from './site-icons';
 
 type EntriesStore = {
   /** Every entry in the open vault, alphabetical. Empty while locked. */
@@ -12,6 +15,10 @@ type EntriesStore = {
   remove(id: string): Promise<void>;
   /** Swaps the whole vault for the given entries, all or nothing. */
   replaceAll(entries: Entry[]): Promise<void>;
+  /** Downloads a site icon for every entry that has neither a built-in nor a downloaded one. */
+  downloadMissingIcons(): Promise<void>;
+  /** Removes every downloaded icon. */
+  clearIcons(): Promise<void>;
 };
 
 const EntriesContext = createContext<EntriesStore | null>(null);
@@ -25,6 +32,7 @@ export function useEntries(): EntriesStore {
 /** Keeps the entry list in memory while the vault is unlocked and drops it the moment it locks. */
 export function EntriesProvider({ children }: { children: ReactNode }) {
   const { db } = useVault();
+  const { preferences } = usePreferences();
   // Entries are remembered together with the database they came from, so a lock hides them at once.
   const [loaded, setLoaded] = useState<{ db: unknown; entries: Entry[] }>({ db: null, entries: [] });
   const entries = db != null && loaded.db === db ? loaded.entries : [];
@@ -50,19 +58,50 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
     return db;
   }
 
+  /** Asks the entry's own website for an icon. Quietly does nothing when offline, locked or not needed. */
+  async function downloadIcon(entry: Entry): Promise<boolean> {
+    if (entry.icon != null || findBrandIcon(entry.title, entry.website) != null) return false;
+    const icon = await fetchSiteIcon(entry.website);
+    if (icon == null) return false;
+    try {
+      await setEntryIcon(requireDb(), entry.id, toDataUri(icon));
+      return true;
+    } catch {
+      // The vault locked while the icon was on its way.
+      return false;
+    }
+  }
+
+  function downloadIconInBackground(entry: Entry | null) {
+    if (entry == null || !preferences.siteIcons) return;
+    void downloadIcon(entry).then((saved) => (saved ? reload().catch(() => {}) : undefined));
+  }
+
   const store: EntriesStore = {
     entries,
     async add(input) {
       const entry = await addEntry(requireDb(), input);
       await reload();
+      downloadIconInBackground(entry);
       return entry;
     },
     async update(id, input) {
-      await updateEntry(requireDb(), id, input);
+      const entry = await updateEntry(requireDb(), id, input);
       await reload();
+      downloadIconInBackground(entry);
     },
     async replaceAll(next) {
       await replaceAllEntries(requireDb(), next);
+      await reload();
+    },
+    async downloadMissingIcons() {
+      let saved = false;
+      for (const entry of entries) saved = (await downloadIcon(entry)) || saved;
+      if (saved) await reload().catch(() => {});
+    },
+    async clearIcons() {
+      const open = requireDb();
+      for (const entry of entries) if (entry.icon != null) await setEntryIcon(open, entry.id, null);
       await reload();
     },
     async remove(id) {

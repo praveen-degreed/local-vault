@@ -55,6 +55,11 @@ async function fetchImage(url: string, fetcher: typeof fetch): Promise<SiteIcon 
   }
 }
 
+/** The form an icon is stored and shown in. */
+export function toDataUri(icon: SiteIcon): string {
+  return `data:${icon.mime};base64,${icon.base64}`;
+}
+
 /**
  * Downloads a site's own icon. Returns null when offline, when the site has none in a format
  * the phone can show, or when the website is not a public address.

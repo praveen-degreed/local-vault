@@ -15,15 +15,16 @@ export type SqlDatabase = {
   withTransactionAsync(task: () => Promise<void>): Promise<void>;
 };
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
-const COLUMNS = `id, title, username, password, website, notes, category, color,
+const COLUMNS = `id, title, username, password, website, notes, category, color, icon,
   created_at AS createdAt, updated_at AS updatedAt`;
 
 /** Creates or upgrades the tables. Safe to run on every unlock. */
 export async function migrate(db: SqlDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version', []);
-  if ((row?.user_version ?? 0) >= SCHEMA_VERSION) return;
+  const version = row?.user_version ?? 0;
+  if (version >= SCHEMA_VERSION) return;
 
   // Table and version change together, so a failed upgrade leaves the old version in place.
   await db.withTransactionAsync(async () => {
@@ -40,8 +41,10 @@ export async function migrate(db: SqlDatabase): Promise<void> {
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       );
-      PRAGMA user_version = ${SCHEMA_VERSION};
     `);
+    // Version 2 added the downloaded site icon.
+    if (version < 2) await db.execAsync('ALTER TABLE entries ADD COLUMN icon TEXT');
+    await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
 }
 
@@ -56,8 +59,8 @@ export function findEntry(db: SqlDatabase, id: string): Promise<Entry | null> {
 
 function insertEntry(db: SqlDatabase, entry: Entry): Promise<unknown> {
   return db.runAsync(
-    `INSERT INTO entries (id, title, username, password, website, notes, category, color, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO entries (id, title, username, password, website, notes, category, color, icon, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       entry.id,
       entry.title,
@@ -67,6 +70,7 @@ function insertEntry(db: SqlDatabase, entry: Entry): Promise<unknown> {
       entry.notes,
       entry.category,
       entry.color,
+      entry.icon,
       entry.createdAt,
       entry.updatedAt,
     ],
@@ -74,12 +78,15 @@ function insertEntry(db: SqlDatabase, entry: Entry): Promise<unknown> {
 }
 
 export async function addEntry(db: SqlDatabase, input: EntryInput, now = Date.now()): Promise<Entry> {
-  const entry: Entry = { ...input, id: bytesToHex(randomBytes(16)), createdAt: now, updatedAt: now };
+  const entry: Entry = { ...input, id: bytesToHex(randomBytes(16)), icon: null, createdAt: now, updatedAt: now };
   await insertEntry(db, entry);
   return entry;
 }
 
-/** Replaces the fields of an existing entry. Returns null when the id is unknown. */
+/**
+ * Replaces the fields of an existing entry. Returns null when the id is unknown.
+ * A downloaded icon is kept only while the website stays the same.
+ */
 export async function updateEntry(
   db: SqlDatabase,
   id: string,
@@ -88,10 +95,26 @@ export async function updateEntry(
 ): Promise<Entry | null> {
   await db.runAsync(
     `UPDATE entries SET title = ?, username = ?, password = ?, website = ?, notes = ?, category = ?, color = ?,
-       updated_at = ? WHERE id = ?`,
-    [input.title, input.username, input.password, input.website, input.notes, input.category, input.color, now, id],
+       icon = CASE WHEN website = ? THEN icon ELSE NULL END, updated_at = ? WHERE id = ?`,
+    [
+      input.title,
+      input.username,
+      input.password,
+      input.website,
+      input.notes,
+      input.category,
+      input.color,
+      input.website,
+      now,
+      id,
+    ],
   );
   return findEntry(db, id);
+}
+
+/** Saves or clears the downloaded icon of an entry. It does not count as an edit of the entry. */
+export async function setEntryIcon(db: SqlDatabase, id: string, icon: string | null): Promise<void> {
+  await db.runAsync('UPDATE entries SET icon = ? WHERE id = ?', [icon, id]);
 }
 
 export async function deleteEntry(db: SqlDatabase, id: string): Promise<void> {

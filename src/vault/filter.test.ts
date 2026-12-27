@@ -11,6 +11,7 @@ function makeEntry(fields: Partial<Entry>): Entry {
     notes: '',
     category: 'Home',
     color: '#B5341F',
+    icon: null,
     createdAt: 0,
     updatedAt: 0,
     ...fields,

@@ -15,4 +15,10 @@ export type EntryInput = {
 };
 
 /** A saved entry. Times are milliseconds since 1970. */
-export type Entry = EntryInput & { id: string; createdAt: number; updatedAt: number };
+export type Entry = EntryInput & {
+  id: string;
+  /** A downloaded site icon as a data: address, or null. Only filled when the person turned site icons on. */
+  icon: string | null;
+  createdAt: number;
+  updatedAt: number;
+};

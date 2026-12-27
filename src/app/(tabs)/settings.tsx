@@ -7,12 +7,14 @@ import { HeroScreen } from '@/components/screen';
 import { Brand, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { AUTO_LOCK_CHOICES, CLIPBOARD_CHOICES, usePreferences } from '@/vault/preferences';
+import { useEntries } from '@/vault/entries-context';
 import { useVault } from '@/vault/session';
 
 export default function SettingsScreen() {
   const theme = useTheme();
   const vault = useVault();
   const { preferences, change } = usePreferences();
+  const { downloadMissingIcons, clearIcons } = useEntries();
   const [notice, setNotice] = useState('');
 
   async function toggleBiometrics(on: boolean) {
@@ -133,6 +135,25 @@ export default function SettingsScreen() {
               accessibilityLabel="Block screenshots"
               value={preferences.blockScreenshots}
               onValueChange={(on) => change({ blockScreenshots: on })}
+              trackColor={{ true: Brand.gradientEnd, false: theme.border }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+          <View style={[styles.row, styles.divider, { borderTopColor: theme.border }]}>
+            <View style={styles.grow}>
+              <Text style={[styles.rowLabel, { color: theme.text }]}>Download site icons</Text>
+              <Text style={[styles.hint, { color: theme.textSecondary }]}>
+                Off: nothing leaves this phone. On: when an entry has no built-in icon, the app asks the website of
+                that entry for its icon, once. The website sees that request; nobody else does.
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel="Download site icons"
+              value={preferences.siteIcons}
+              onValueChange={(on) => {
+                change({ siteIcons: on });
+                void (on ? downloadMissingIcons() : clearIcons());
+              }}
               trackColor={{ true: Brand.gradientEnd, false: theme.border }}
               thumbColor="#FFFFFF"
             />
