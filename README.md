@@ -6,9 +6,20 @@ and downloading a website's icon.
 
 Built with React Native and Expo (SDK 58), TypeScript. Android first; an iPhone build is planned.
 
-![Vault list](design/screens/vault-icons.png)
+## Screens
 
-More screenshots are in [design/screens](design/screens), including [dark mode](design/screens/dark-mode.png).
+Taken on an Android emulator with test data. The app blocks screenshots by default; that setting was turned off to take these.
+
+<table>
+<tr><td align="center"><img src="design/screens/welcome.png" width="200" alt="Welcome"><br>Welcome</td><td align="center"><img src="design/screens/setup-warning.png" width="200" alt="Setup: no reset warning"><br>Setup: no reset warning</td><td align="center"><img src="design/screens/setup-recovery.png" width="200" alt="Setup: recovery code"><br>Setup: recovery code</td><td align="center"><img src="design/screens/unlock.png" width="200" alt="Lock screen"><br>Lock screen</td></tr>
+<tr><td align="center"><img src="design/screens/vault.png" width="200" alt="Empty vault"><br>Empty vault</td><td align="center"><img src="design/screens/vault-icons.png" width="200" alt="Vault with built-in icons"><br>Vault with built-in icons</td><td align="center"><img src="design/screens/vault-site-icon.png" width="200" alt="Icon from a site (opt-in)"><br>Icon from a site (opt-in)</td><td align="center"><img src="design/screens/entry-form.png" width="200" alt="Add or edit an entry"><br>Add or edit an entry</td></tr>
+<tr><td align="center"><img src="design/screens/entry-detail.png" width="200" alt="Entry detail"><br>Entry detail</td><td align="center"><img src="design/screens/create.png" width="200" alt="Password generator"><br>Password generator</td><td align="center"><img src="design/screens/safety.png" width="200" alt="Safety score"><br>Safety score</td><td align="center"><img src="design/screens/lockout.png" width="200" alt="Wait after wrong tries"><br>Wait after wrong tries</td></tr>
+<tr><td align="center"><img src="design/screens/forgot.png" width="200" alt="Forgot master password"><br>Forgot master password</td><td align="center"><img src="design/screens/settings.png" width="200" alt="Settings"><br>Settings</td><td align="center"><img src="design/screens/settings-more.png" width="200" alt="Settings: protection and backup"><br>Settings: protection and backup</td><td align="center"><img src="design/screens/backup.png" width="200" alt="Backup file and Google Drive"><br>Backup file and Google Drive</td></tr>
+</table>
+
+Dark mode follows the phone's setting:
+
+![Dark mode: vault, entry, generator, safety score, settings](design/screens/dark-mode.png)
 
 ## What it does
 
