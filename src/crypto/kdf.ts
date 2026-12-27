@@ -1,5 +1,6 @@
-import { scryptAsync } from '@noble/hashes/scrypt.js';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
+
+import { scrypt } from './scrypt';
 
 export type KdfParams = { N: number; r: number; p: number };
 
@@ -11,5 +12,5 @@ export const SALT_LENGTH = 16;
 
 /** Turns a password into a 256-bit key. The same password, salt and params always give the same key. */
 export function deriveKey(password: string, salt: Uint8Array, params: KdfParams = DEFAULT_KDF): Promise<Uint8Array> {
-  return scryptAsync(utf8ToBytes(password.normalize('NFKC')), salt, { ...params, dkLen: KEY_LENGTH });
+  return scrypt(utf8ToBytes(password.normalize('NFKC')), salt, params, KEY_LENGTH);
 }

@@ -7,13 +7,22 @@ import {
   rewrapVaultKey,
   UnreadableEnvelopeError,
   unwrapVaultKey,
+  unwrapVaultKeyWithRecoveryCode,
+  wrapVaultKeyWithRecoveryCode,
   WrongPasswordError,
 } from './envelope';
 import { deriveKey } from './kdf';
+import { createRecoveryCode, normalizeRecoveryCode } from './recovery-code';
 import { seal, unseal, UnsealError } from './seal';
 
 jest.mock('./random', () => ({
   randomBytes: (length: number) => new Uint8Array(jest.requireActual('node:crypto').randomBytes(length)),
+}));
+
+// The app runs scrypt in native code. Tests use the reference implementation with the same contract.
+jest.mock('./scrypt', () => ({
+  scrypt: async (password: Uint8Array, salt: Uint8Array, params: { N: number; r: number; p: number }, length: number) =>
+    jest.requireActual('@noble/hashes/scrypt.js').scrypt(password, salt, { ...params, dkLen: length }),
 }));
 
 const FAST = { N: 2 ** 14, r: 8, p: 1 };
@@ -134,5 +143,50 @@ describe('backup file', () => {
     const { envelope } = await createVaultKey('master password');
 
     await expect(decryptBackup('master password', JSON.stringify(envelope))).rejects.toThrow(UnreadableEnvelopeError);
+  });
+});
+
+describe('recovery code', () => {
+  it('is eight groups of four characters with no easily confused letters', () => {
+    expect(createRecoveryCode()).toMatch(/^([0-9A-HJKMNP-TV-Z]{4}-){7}[0-9A-HJKMNP-TV-Z]{4}$/);
+  });
+
+  it('is different every time', () => {
+    expect(createRecoveryCode()).not.toBe(createRecoveryCode());
+  });
+
+  it('reads lower case, spaces and look-alike letters as the same code', () => {
+    expect(normalizeRecoveryCode('abcd efgh-0o1i-lLmn pqrs tvwx yz23 4567')).toBe(
+      'ABCDEFGH001111MNPQRSTVWXYZ234567',
+    );
+  });
+
+  it('rejects text that is too short or has other characters', () => {
+    expect(normalizeRecoveryCode('ABCD-EFGH')).toBeNull();
+    expect(normalizeRecoveryCode('U'.repeat(32))).toBeNull();
+  });
+
+  it('opens the vault key it wrapped, however it is typed', async () => {
+    const { vaultKey } = await createVaultKey('master password');
+    const code = createRecoveryCode();
+    const envelope = await wrapVaultKeyWithRecoveryCode(vaultKey, code);
+
+    expect(await unwrapVaultKeyWithRecoveryCode(code.toLowerCase().replace(/-/g, ' '), envelope)).toEqual(vaultKey);
+  });
+
+  it('rejects another code and a mistyped one', async () => {
+    const { vaultKey } = await createVaultKey('master password');
+    const envelope = await wrapVaultKeyWithRecoveryCode(vaultKey, createRecoveryCode());
+
+    await expect(unwrapVaultKeyWithRecoveryCode(createRecoveryCode(), envelope)).rejects.toThrow(WrongPasswordError);
+    await expect(unwrapVaultKeyWithRecoveryCode('not a code', envelope)).rejects.toThrow(WrongPasswordError);
+  });
+
+  it('cannot be used in place of the master password envelope', async () => {
+    const { vaultKey } = await createVaultKey('master password');
+    const code = createRecoveryCode();
+    const envelope = await wrapVaultKeyWithRecoveryCode(vaultKey, code);
+
+    await expect(unwrapVaultKey(code.replace(/-/g, ''), envelope)).rejects.toThrow(UnreadableEnvelopeError);
   });
 });

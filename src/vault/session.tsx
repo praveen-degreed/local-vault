@@ -1,0 +1,210 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+
+import {
+  createVaultKey,
+  rewrapVaultKey,
+  unwrapVaultKey,
+  unwrapVaultKeyWithRecoveryCode,
+  WrongPasswordError,
+  wrapVaultKeyWithRecoveryCode,
+} from '@/crypto/envelope';
+
+import { getWaitMs, NO_ATTEMPTS, recordFailure } from './backoff';
+import { deleteVaultDatabase, openVaultDatabase } from './database';
+import * as keyStore from './key-store';
+
+/** `new`: no vault on this phone. `locked`: a vault exists and is closed. `unlocked`: entries can be read. */
+export type VaultStatus = 'loading' | 'new' | 'locked' | 'unlocked';
+
+export type PasswordUnlockResult =
+  | { outcome: 'unlocked' }
+  | { outcome: 'wrong'; waitMs: number }
+  | { outcome: 'wait'; waitMs: number };
+
+/** `stale`: the phone's biometrics changed, so the stored key is gone and biometric unlock was turned off. */
+export type BiometricUnlockResult = 'unlocked' | 'cancelled' | 'stale';
+
+type Session = {
+  status: VaultStatus;
+  /** The open database. Null unless unlocked. */
+  db: SQLiteDatabase | null;
+  biometricsOn: boolean;
+  biometricsAvailable: boolean;
+  /**
+   * Creates the vault and opens it. The recovery code is the one already shown to the person.
+   * `useBiometrics` also stores the fingerprint-protected key copy.
+   */
+  createVault(password: string, recoveryCode: string, useBiometrics: boolean): Promise<void>;
+  /** Opens the vault with the recovery code and replaces the master password. Wrong codes count as wrong tries. */
+  recoverWithCode(recoveryCode: string, newPassword: string): Promise<PasswordUnlockResult>;
+  /** Milliseconds before another master password try is allowed; 0 when one is allowed now. */
+  getUnlockWaitMs(): Promise<number>;
+  unlockWithPassword(password: string): Promise<PasswordUnlockResult>;
+  unlockWithBiometrics(): Promise<BiometricUnlockResult>;
+  setBiometrics(on: boolean): Promise<void>;
+  lock(): Promise<void>;
+  eraseVault(): Promise<void>;
+};
+
+const SessionContext = createContext<Session | null>(null);
+
+export function useVault(): Session {
+  const session = useContext(SessionContext);
+  if (session == null) throw new Error('useVault must be used inside VaultProvider');
+  return session;
+}
+
+export function VaultProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<VaultStatus>('loading');
+  const [db, setDb] = useState<SQLiteDatabase | null>(null);
+  const [biometricsOn, setBiometricsOn] = useState(false);
+  const [biometricsAvailable] = useState(() => keyStore.canUseBiometrics());
+  const vaultKey = useRef<Uint8Array | null>(null);
+  const openDb = useRef<SQLiteDatabase | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const envelope = await keyStore.loadEnvelope();
+      setBiometricsOn(await keyStore.isBiometricUnlockOn());
+      setStatus(envelope == null ? 'new' : 'locked');
+    })();
+  }, []);
+
+  const open = useCallback(async (key: Uint8Array) => {
+    const database = await openVaultDatabase(key);
+    vaultKey.current = key;
+    openDb.current = database;
+    setDb(database);
+    setStatus('unlocked');
+  }, []);
+
+  const close = useCallback(async () => {
+    vaultKey.current?.fill(0);
+    vaultKey.current = null;
+    const database = openDb.current;
+    openDb.current = null;
+    setDb(null);
+    await database?.closeAsync();
+  }, []);
+
+  const lock = useCallback(async () => {
+    if (openDb.current == null) return;
+    await close();
+    setStatus('locked');
+  }, [close]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background') void lock();
+    });
+    return () => subscription.remove();
+  }, [lock]);
+
+  const session = useMemo<Session>(
+    () => ({
+      status,
+      db,
+      biometricsOn,
+      biometricsAvailable,
+
+      async createVault(password, recoveryCode, useBiometrics) {
+        const created = await createVaultKey(password);
+        const recovery = await wrapVaultKeyWithRecoveryCode(created.vaultKey, recoveryCode);
+        if (useBiometrics) {
+          await keyStore.turnOnBiometricUnlock(created.vaultKey);
+          setBiometricsOn(true);
+        }
+        await keyStore.saveRecoveryEnvelope(recovery);
+        await keyStore.saveEnvelope(created.envelope);
+        await keyStore.saveAttempts(NO_ATTEMPTS);
+        await open(created.vaultKey);
+      },
+
+      async recoverWithCode(recoveryCode, newPassword) {
+        const attempts = await keyStore.loadAttempts();
+        const waitMs = getWaitMs(attempts, Date.now());
+        if (waitMs > 0) return { outcome: 'wait', waitMs };
+
+        const recovery = await keyStore.loadRecoveryEnvelope();
+        if (recovery == null) throw new Error('This vault has no recovery code');
+        try {
+          const key = await unwrapVaultKeyWithRecoveryCode(recoveryCode, recovery);
+          await keyStore.saveEnvelope(await rewrapVaultKey(key, newPassword));
+          await keyStore.saveAttempts(NO_ATTEMPTS);
+          await open(key);
+          return { outcome: 'unlocked' };
+        } catch (error) {
+          if (!(error instanceof WrongPasswordError)) throw error;
+          const failed = recordFailure(attempts, Date.now());
+          await keyStore.saveAttempts(failed);
+          return { outcome: 'wrong', waitMs: getWaitMs(failed, Date.now()) };
+        }
+      },
+
+      async getUnlockWaitMs() {
+        return getWaitMs(await keyStore.loadAttempts(), Date.now());
+      },
+
+      async unlockWithPassword(password) {
+        const attempts = await keyStore.loadAttempts();
+        const waitMs = getWaitMs(attempts, Date.now());
+        if (waitMs > 0) return { outcome: 'wait', waitMs };
+
+        const envelope = await keyStore.loadEnvelope();
+        if (envelope == null) throw new Error('No vault exists on this phone');
+        try {
+          const key = await unwrapVaultKey(password, envelope);
+          await keyStore.saveAttempts(NO_ATTEMPTS);
+          await open(key);
+          return { outcome: 'unlocked' };
+        } catch (error) {
+          if (!(error instanceof WrongPasswordError)) throw error;
+          const failed = recordFailure(attempts, Date.now());
+          await keyStore.saveAttempts(failed);
+          return { outcome: 'wrong', waitMs: getWaitMs(failed, Date.now()) };
+        }
+      },
+
+      async unlockWithBiometrics() {
+        let key: Uint8Array | null;
+        try {
+          key = await keyStore.loadBiometricKey();
+        } catch {
+          return 'cancelled';
+        }
+        if (key == null) {
+          await keyStore.turnOffBiometricUnlock();
+          setBiometricsOn(false);
+          return 'stale';
+        }
+        await open(key);
+        return 'unlocked';
+      },
+
+      async setBiometrics(on) {
+        if (on) {
+          if (vaultKey.current == null) throw new Error('Unlock the vault before turning on biometrics');
+          await keyStore.turnOnBiometricUnlock(vaultKey.current);
+        } else {
+          await keyStore.turnOffBiometricUnlock();
+        }
+        setBiometricsOn(on);
+      },
+
+      lock,
+
+      async eraseVault() {
+        await close();
+        await deleteVaultDatabase();
+        await keyStore.clearKeyStore();
+        setBiometricsOn(false);
+        setStatus('new');
+      },
+    }),
+    [status, db, biometricsOn, biometricsAvailable, open, close, lock],
+  );
+
+  return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
+}

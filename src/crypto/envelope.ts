@@ -2,6 +2,7 @@ import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
 
 import { DEFAULT_KDF, deriveKey, KEY_LENGTH, SALT_LENGTH, type KdfParams } from './kdf';
 import { randomBytes } from './random';
+import { normalizeRecoveryCode } from './recovery-code';
 import { seal, unseal, UnsealError } from './seal';
 
 /** Thrown when a password does not open an envelope, or the envelope was altered. */
@@ -20,7 +21,7 @@ export class UnreadableEnvelopeError extends Error {
   }
 }
 
-export type EnvelopeKind = 'vault-key' | 'backup';
+export type EnvelopeKind = 'vault-key' | 'recovery-key' | 'backup';
 
 /** Password-protected data. Everything except `data` is readable; all of it is tamper-evident. */
 export type Envelope = {
@@ -74,6 +75,20 @@ export function unwrapVaultKey(password: string, envelope: Envelope): Promise<Ui
 /** Wraps an existing vault key with a new master password. Entries are untouched. */
 export function rewrapVaultKey(vaultKey: Uint8Array, newPassword: string): Promise<Envelope> {
   return sealWithPassword('vault-key', newPassword, vaultKey);
+}
+
+/** Wraps the vault key with a recovery code, so the code can open the vault if the password is forgotten. */
+export function wrapVaultKeyWithRecoveryCode(vaultKey: Uint8Array, code: string): Promise<Envelope> {
+  const normalized = normalizeRecoveryCode(code);
+  if (normalized == null) throw new Error('Not a recovery code');
+  return sealWithPassword('recovery-key', normalized, vaultKey);
+}
+
+/** A mistyped or wrong code fails the same way as a wrong password. */
+export async function unwrapVaultKeyWithRecoveryCode(code: string, envelope: Envelope): Promise<Uint8Array> {
+  const normalized = normalizeRecoveryCode(code);
+  if (normalized == null) throw new WrongPasswordError();
+  return unsealWithPassword('recovery-key', normalized, envelope);
 }
 
 export async function encryptBackup(password: string, contents: string): Promise<string> {

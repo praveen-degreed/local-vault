@@ -1,0 +1,129 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { PrimaryButton, SecondaryButton } from '@/components/buttons';
+import { ErrorText, PasswordField } from '@/components/fields';
+import { Icon } from '@/components/icon';
+import { PlainScreen } from '@/components/plain-screen';
+import { Brand } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { useVault } from '@/vault/session';
+
+function formatWait(ms: number): string {
+  const seconds = Math.ceil(ms / 1000);
+  if (seconds < 60) return `${seconds} s`;
+  return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+}
+
+export function UnlockScreen() {
+  const theme = useTheme();
+  const vault = useVault();
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [lockedUntil, setLockedUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+
+  const waitMs = Math.max(0, lockedUntil - now);
+
+  useEffect(() => {
+    void vault.getUnlockWaitMs().then(startWait);
+    // Only on first show: the wait is then tracked from the unlock results.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (lockedUntil === 0) return;
+    const timer = setInterval(() => {
+      if (Date.now() >= lockedUntil) setLockedUntil(0);
+      else setNow(Date.now());
+    }, 500);
+    return () => clearInterval(timer);
+  }, [lockedUntil]);
+
+  function startWait(ms: number) {
+    setNow(Date.now());
+    setLockedUntil(ms > 0 ? Date.now() + ms : 0);
+  }
+
+  async function unlockWithPassword() {
+    setBusy(true);
+    setMessage('');
+    try {
+      // On success the vault opens and the app moves to the Vault tab by itself.
+      const result = await vault.unlockWithPassword(password);
+      if (result.outcome === 'unlocked') return;
+      setPassword('');
+      startWait(result.waitMs);
+      setMessage(result.outcome === 'wrong' ? 'That is not the master password.' : '');
+    } catch {
+      setMessage('The vault could not be opened.');
+    }
+    setBusy(false);
+  }
+
+  async function unlockWithBiometrics() {
+    setMessage('');
+    const result = await vault.unlockWithBiometrics();
+    if (result === 'stale') {
+      setMessage('The fingerprints on this phone changed. Use your master password, then turn fingerprint unlock on again in Settings.');
+    }
+  }
+
+  return (
+    <PlainScreen
+      footer={
+        <>
+          <PrimaryButton
+            label={busy ? 'Unlocking…' : 'Unlock'}
+            disabled={busy || waitMs > 0 || password.length === 0}
+            onPress={unlockWithPassword}
+          />
+          {vault.biometricsOn && (
+            <SecondaryButton
+              label="Use fingerprint"
+              color={theme.accentText}
+              disabled={busy}
+              onPress={unlockWithBiometrics}
+            />
+          )}
+        </>
+      }>
+      <View style={styles.badge}>
+        <Icon name="lock" color={Brand.onBrand} size={30} />
+      </View>
+      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+        Vault locked
+      </Text>
+      <Text style={[styles.body, { color: theme.textSecondary }]}>Enter your master password to open it.</Text>
+      <PasswordField
+        label="Master password"
+        value={password}
+        onChangeText={setPassword}
+        editable={!busy && waitMs === 0}
+        onSubmitEditing={unlockWithPassword}
+      />
+      <ErrorText message={waitMs > 0 ? `Too many wrong tries. Try again in ${formatWait(waitMs)}.` : message} />
+      <Pressable accessibilityRole="link" onPress={() => router.push('/forgot')} style={styles.link}>
+        <Text style={[styles.linkText, { color: theme.accentText }]}>Forgot your master password?</Text>
+      </Pressable>
+    </PlainScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  badge: {
+    width: 60,
+    height: 60,
+    borderRadius: 18,
+    backgroundColor: Brand.gradientStart,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 40,
+  },
+  title: { fontSize: 28, lineHeight: 34, fontWeight: '600' },
+  body: { fontSize: 16, lineHeight: 23 },
+  link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  linkText: { fontSize: 15, fontWeight: '500' },
+});
