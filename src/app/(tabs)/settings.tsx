@@ -87,6 +87,18 @@ export default function SettingsScreen() {
               thumbColor="#FFFFFF"
             />
           </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="PIN unlock"
+            onPress={() => router.push('/pin')}
+            style={[styles.row, styles.divider, { borderTopColor: theme.border }]}>
+            <View style={styles.grow}>
+              <Text style={[styles.rowLabel, { color: theme.text }]}>PIN unlock</Text>
+              <Text style={[styles.hint, { color: theme.textSecondary }]}>
+                {vault.pinOn ? 'On. Tap to change or remove the PIN.' : 'Off. Tap to set a PIN for this phone.'}
+              </Text>
+            </View>
+          </Pressable>
           <View style={[styles.block, styles.divider, { borderTopColor: theme.border }]}>
             <Text style={[styles.rowLabel, { color: theme.text }]}>Lock after leaving the app</Text>
             <View style={styles.chips}>

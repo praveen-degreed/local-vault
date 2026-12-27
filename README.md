@@ -26,7 +26,7 @@ Dark mode follows the phone's setting:
 | Area | Details |
 | --- | --- |
 | Vault | Add, edit, delete and search entries (name, username, password, website, notes, category). |
-| Unlock | Master password, or fingerprint. Locks when you leave the app (at once, 1 or 5 minutes). |
+| Unlock | Fingerprint, an optional PIN, or the master password. Locks when you leave the app (at once, 1 or 5 minutes). |
 | Wrong tries | The 5th wrong password starts a 30 second wait that doubles each time, up to 1 hour. It survives a restart. |
 | Recovery code | A printed code, shown once at setup, that opens the vault if the master password is forgotten. |
 | Generator | Random passwords, 8 to 40 characters, without look-alike characters. |
@@ -48,6 +48,11 @@ Not included: autofill into other apps, one-time codes, iPhone build.
   same vault key.
 - **Fingerprint.** A copy of the vault key sits in the Android Keystore and is released only after the
   phone confirms a fingerprint or face.
+- **PIN (optional).** A 6 to 8 digit PIN wraps another copy of the vault key, kept in the app's
+  Keystore-encrypted storage. A PIN is easy to guess, so its safety comes from a limit: each try is
+  counted before it is checked, and the fifth wrong PIN in a row deletes that copy, leaving the master
+  password. The PIN works on one phone only and never opens a backup. On a rooted or compromised phone
+  the limit can be bypassed, so a PIN is weaker than the master password there.
 - **Changing the master password** re-wraps the vault key. Entries are not re-encrypted.
 - **Backups.** An exported file is encrypted from the master password. The Drive backup is encrypted with
   the vault key and stored next to that key wrapped by the master password, so it can be made without
