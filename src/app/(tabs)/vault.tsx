@@ -74,7 +74,11 @@ export default function VaultScreen() {
               style={[styles.searchInput, { color: theme.text }]}
             />
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.chipBar}
+            contentContainerStyle={styles.chips}>
             <Chip label="All" selected={category == null} onPress={() => setCategory(null)} />
             {CATEGORIES.map((name) => (
               <Chip key={name} label={name} selected={category === name} onPress={() => setCategory(name)} />
@@ -135,7 +139,8 @@ const styles = StyleSheet.create({
     borderRadius: Radius.field,
   },
   searchInput: { flex: 1, fontSize: 16, minHeight: 46 },
-  chips: { gap: 8 },
+  chipBar: { flexGrow: 0 },
+  chips: { gap: 8, alignItems: 'center' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

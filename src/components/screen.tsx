@@ -36,5 +36,5 @@ const styles = StyleSheet.create({
   grow: { flexGrow: 1 },
   hero: { paddingHorizontal: Spacing.xl, paddingBottom: 30 },
   heroRounded: { borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-  body: { flex: 1, padding: Spacing.lg, gap: Spacing.md },
+  body: { padding: Spacing.lg, gap: Spacing.md },
 });
