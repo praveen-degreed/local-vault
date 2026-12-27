@@ -4,12 +4,15 @@ import * as SecureStore from 'expo-secure-store';
 import type { Envelope } from '@/crypto/envelope';
 
 import { NO_ATTEMPTS, type Attempts } from './backoff';
+import type { PinStore } from './pin';
 
 const ENVELOPE = 'vault.envelope';
 const RECOVERY = 'vault.recovery';
 const ATTEMPTS = 'vault.attempts';
 const BIOMETRIC_FLAG = 'vault.biometric.on';
 const BIOMETRIC_KEY = 'vault.biometric.key';
+const PIN_ENVELOPE = 'vault.pin.envelope';
+const PIN_FAILURES = 'vault.pin.failures';
 
 const BIOMETRIC_OPTIONS: SecureStore.SecureStoreOptions = {
   requireAuthentication: true,
@@ -77,9 +80,26 @@ export async function loadBiometricKey(): Promise<Uint8Array | null> {
   return hex == null ? null : hexToBytes(hex);
 }
 
+/** The PIN-wrapped vault key and its count of wrong tries. No envelope means PIN unlock is off. */
+export const pinStore: PinStore = {
+  loadEnvelope: () => readJson<Envelope>(PIN_ENVELOPE),
+  loadFailures: async () => Number((await SecureStore.getItemAsync(PIN_FAILURES)) ?? 0),
+  saveFailures: (failures) => SecureStore.setItemAsync(PIN_FAILURES, String(failures)),
+  async clear() {
+    await SecureStore.deleteItemAsync(PIN_ENVELOPE);
+    await SecureStore.deleteItemAsync(PIN_FAILURES);
+  },
+};
+
+export async function savePinEnvelope(envelope: Envelope): Promise<void> {
+  await SecureStore.setItemAsync(PIN_FAILURES, '0');
+  await SecureStore.setItemAsync(PIN_ENVELOPE, JSON.stringify(envelope));
+}
+
 /** Forgets everything this module stores. Used when erasing the vault. */
 export async function clearKeyStore(): Promise<void> {
   await turnOffBiometricUnlock();
+  await pinStore.clear();
   await SecureStore.deleteItemAsync(ENVELOPE);
   await SecureStore.deleteItemAsync(RECOVERY);
   await SecureStore.deleteItemAsync(ATTEMPTS);

@@ -7,6 +7,7 @@ import { ErrorText, PasswordField } from '@/components/fields';
 import { PlainScreen } from '@/components/plain-screen';
 import { Brand } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { PIN_MAX_LENGTH, PIN_MIN_LENGTH } from '@/vault/pin';
 import { useVault } from '@/vault/session';
 
 function formatWait(ms: number): string {
@@ -24,7 +25,11 @@ export function UnlockScreen() {
   const [lockedUntil, setLockedUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
 
+  const [pin, setPin] = useState('');
+  const [preferPassword, setPreferPassword] = useState(false);
+
   const waitMs = Math.max(0, lockedUntil - now);
+  const usingPin = vault.pinOn && !preferPassword;
 
   useEffect(() => {
     void vault.getUnlockWaitMs().then(startWait);
@@ -62,6 +67,32 @@ export function UnlockScreen() {
     setBusy(false);
   }
 
+  async function unlockWithPin() {
+    setBusy(true);
+    setMessage('');
+    try {
+      const result = await vault.unlockWithPin(pin);
+      if (result.outcome === 'unlocked') return;
+      setPin('');
+      if (result.outcome === 'wrong') {
+        const tries = result.triesLeft === 1 ? '1 try' : `${result.triesLeft} tries`;
+        setMessage(`That is not the PIN. ${tries} left before the PIN is removed.`);
+      } else {
+        setMessage('Too many wrong PINs, so the PIN was removed. Use your master password, then set a PIN again in Settings.');
+      }
+    } catch {
+      setMessage('The vault could not be opened.');
+    }
+    setBusy(false);
+  }
+
+  function switchMethod() {
+    setMessage('');
+    setPin('');
+    setPassword('');
+    setPreferPassword(!preferPassword);
+  }
+
   async function unlockWithBiometrics() {
     setMessage('');
     const result = await vault.unlockWithBiometrics();
@@ -74,11 +105,19 @@ export function UnlockScreen() {
     <PlainScreen
       footer={
         <>
-          <PrimaryButton
-            label={busy ? 'Unlocking…' : 'Unlock'}
-            disabled={busy || waitMs > 0 || password.length === 0}
-            onPress={unlockWithPassword}
-          />
+          {usingPin ? (
+            <PrimaryButton
+              label={busy ? 'Unlocking…' : 'Unlock'}
+              disabled={busy || pin.length < PIN_MIN_LENGTH}
+              onPress={unlockWithPin}
+            />
+          ) : (
+            <PrimaryButton
+              label={busy ? 'Unlocking…' : 'Unlock'}
+              disabled={busy || waitMs > 0 || password.length === 0}
+              onPress={unlockWithPassword}
+            />
+          )}
           {vault.biometricsOn && (
             <SecondaryButton
               label="Use fingerprint"
@@ -95,15 +134,41 @@ export function UnlockScreen() {
       <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
         Vault locked
       </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>Enter your master password to open it.</Text>
-      <PasswordField
-        label="Master password"
-        value={password}
-        onChangeText={setPassword}
-        editable={!busy && waitMs === 0}
-        onSubmitEditing={unlockWithPassword}
-      />
-      <ErrorText message={waitMs > 0 ? `Too many wrong tries. Try again in ${formatWait(waitMs)}.` : message} />
+      <Text style={[styles.body, { color: theme.textSecondary }]}>
+        {usingPin ? 'Enter your PIN to open it.' : 'Enter your master password to open it.'}
+      </Text>
+      {usingPin ? (
+        <>
+          <PasswordField
+            label="PIN"
+            value={pin}
+            onChangeText={setPin}
+            editable={!busy}
+            keyboardType="number-pad"
+            maxLength={PIN_MAX_LENGTH}
+            onSubmitEditing={unlockWithPin}
+          />
+          <ErrorText message={message} />
+        </>
+      ) : (
+        <>
+          <PasswordField
+            label="Master password"
+            value={password}
+            onChangeText={setPassword}
+            editable={!busy && waitMs === 0}
+            onSubmitEditing={unlockWithPassword}
+          />
+          <ErrorText message={waitMs > 0 ? `Too many wrong tries. Try again in ${formatWait(waitMs)}.` : message} />
+        </>
+      )}
+      {vault.pinOn && (
+        <Pressable accessibilityRole="link" onPress={switchMethod} style={styles.link}>
+          <Text style={[styles.linkText, { color: theme.accentText }]}>
+            {usingPin ? 'Use master password instead' : 'Use PIN instead'}
+          </Text>
+        </Pressable>
+      )}
       <Pressable accessibilityRole="link" onPress={() => router.push('/forgot')} style={styles.link}>
         <Text style={[styles.linkText, { color: theme.accentText }]}>Forgot your master password?</Text>
       </Pressable>

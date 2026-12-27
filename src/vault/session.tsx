@@ -9,6 +9,7 @@ import {
   unwrapVaultKey,
   unwrapVaultKeyWithRecoveryCode,
   WrongPasswordError,
+  wrapVaultKeyWithPin,
   wrapVaultKeyWithRecoveryCode,
 } from '@/crypto/envelope';
 
@@ -17,6 +18,7 @@ import { deleteVaultDatabase, openVaultDatabase } from './database';
 import { replaceAllEntries } from './entries';
 import type { Entry } from './entry';
 import * as keyStore from './key-store';
+import { tryPin } from './pin';
 import { usePreferences } from './preferences';
 
 /** `new`: no vault on this phone. `locked`: a vault exists and is closed. `unlocked`: entries can be read. */
@@ -30,12 +32,16 @@ export type PasswordUnlockResult =
 /** `stale`: the phone's biometrics changed, so the stored key is gone and biometric unlock was turned off. */
 export type BiometricUnlockResult = 'unlocked' | 'cancelled' | 'stale';
 
+/** `removed`: too many wrong PINs, so the PIN was deleted and the master password is needed. */
+export type PinUnlockResult = { outcome: 'unlocked' } | { outcome: 'wrong'; triesLeft: number } | { outcome: 'removed' };
+
 type Session = {
   status: VaultStatus;
   /** The open database. Null unless unlocked. */
   db: SQLiteDatabase | null;
   biometricsOn: boolean;
   biometricsAvailable: boolean;
+  pinOn: boolean;
   /**
    * Creates the vault and opens it. The recovery code is the one already shown to the person.
    * `entries` fills the new vault, for restoring a backup.
@@ -58,6 +64,10 @@ type Session = {
   unlockWithPassword(password: string): Promise<PasswordUnlockResult>;
   unlockWithBiometrics(): Promise<BiometricUnlockResult>;
   setBiometrics(on: boolean): Promise<void>;
+  unlockWithPin(pin: string): Promise<PinUnlockResult>;
+  /** Sets or replaces the PIN. The vault must be unlocked. The PIN works on this phone only. */
+  setPin(pin: string): Promise<void>;
+  removePin(): Promise<void>;
   /** Replaces the master password. Returns false when the current one is wrong. Entries are untouched. */
   changePassword(currentPassword: string, newPassword: string): Promise<boolean>;
   lock(): Promise<void>;
@@ -77,6 +87,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   const [db, setDb] = useState<SQLiteDatabase | null>(null);
   const [biometricsOn, setBiometricsOn] = useState(false);
   const [biometricsAvailable] = useState(() => keyStore.canUseBiometrics());
+  const [pinOn, setPinOn] = useState(false);
   const vaultKey = useRef<Uint8Array | null>(null);
   const openDb = useRef<SQLiteDatabase | null>(null);
   const autoLockPaused = useRef(false);
@@ -85,6 +96,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     (async () => {
       const envelope = await keyStore.loadEnvelope();
       setBiometricsOn(await keyStore.isBiometricUnlockOn());
+      setPinOn((await keyStore.pinStore.loadEnvelope()) != null);
       setStatus(envelope == null ? 'new' : 'locked');
     })();
   }, []);
@@ -143,9 +155,13 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       db,
       biometricsOn,
       biometricsAvailable,
+      pinOn,
 
       async createVault(password, recoveryCode, useBiometrics, entries) {
         const created = await createVaultKey(password);
+        // A PIN left behind by an erase that did not finish would wrap the old key.
+        await keyStore.pinStore.clear();
+        setPinOn(false);
         const recovery = await wrapVaultKeyWithRecoveryCode(created.vaultKey, recoveryCode);
         if (useBiometrics) {
           await keyStore.turnOnBiometricUnlock(created.vaultKey);
@@ -255,6 +271,28 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         setBiometricsOn(on);
       },
 
+      async unlockWithPin(pin) {
+        const result = await tryPin(keyStore.pinStore, pin);
+        if (result.outcome === 'removed') {
+          setPinOn(false);
+          return result;
+        }
+        if (result.outcome === 'wrong') return result;
+        await open(result.vaultKey);
+        return { outcome: 'unlocked' };
+      },
+
+      async setPin(pin) {
+        if (vaultKey.current == null) throw new Error('Unlock the vault before setting a PIN');
+        await keyStore.savePinEnvelope(await wrapVaultKeyWithPin(vaultKey.current, pin));
+        setPinOn(true);
+      },
+
+      async removePin() {
+        await keyStore.pinStore.clear();
+        setPinOn(false);
+      },
+
       async changePassword(currentPassword, newPassword) {
         const envelope = await keyStore.loadEnvelope();
         if (envelope == null) throw new Error('No vault exists on this phone');
@@ -281,10 +319,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         }
         await keyStore.clearKeyStore();
         setBiometricsOn(false);
+        setPinOn(false);
         setStatus('new');
       },
     }),
-    [status, db, biometricsOn, biometricsAvailable, open, close, lock],
+    [status, db, biometricsOn, biometricsAvailable, pinOn, open, close, lock],
   );
 
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;

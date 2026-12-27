@@ -21,7 +21,7 @@ export class UnreadableEnvelopeError extends Error {
   }
 }
 
-export type EnvelopeKind = 'vault-key' | 'recovery-key' | 'backup';
+export type EnvelopeKind = 'vault-key' | 'recovery-key' | 'pin-key' | 'backup';
 
 /** Password-protected data. Everything except `data` is readable; all of it is tamper-evident. */
 export type Envelope = {
@@ -89,6 +89,18 @@ export async function unwrapVaultKeyWithRecoveryCode(code: string, envelope: Env
   const normalized = normalizeRecoveryCode(code);
   if (normalized == null) throw new WrongPasswordError();
   return unsealWithPassword('recovery-key', normalized, envelope);
+}
+
+/**
+ * Wraps the vault key with a short PIN. A PIN is easy to guess, so this copy is only as safe as the
+ * limit on wrong tries around it (see vault/pin.ts); it must never leave the phone's protected storage.
+ */
+export function wrapVaultKeyWithPin(vaultKey: Uint8Array, pin: string): Promise<Envelope> {
+  return sealWithPassword('pin-key', pin, vaultKey);
+}
+
+export function unwrapVaultKeyWithPin(pin: string, envelope: Envelope): Promise<Uint8Array> {
+  return unsealWithPassword('pin-key', pin, envelope);
 }
 
 export async function encryptBackup(password: string, contents: string): Promise<string> {
