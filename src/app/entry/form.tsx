@@ -10,6 +10,7 @@ import { PlainScreen } from '@/components/plain-screen';
 import { useTheme } from '@/hooks/use-theme';
 import { useEntries } from '@/vault/entries-context';
 import { CATEGORIES, TILE_COLORS, type EntryInput } from '@/vault/entry';
+import { DEFAULT_GENERATOR, generatePassword } from '@/vault/generator';
 import { rateStrength } from '@/vault/strength';
 
 const BLANK: EntryInput = {
@@ -22,13 +23,13 @@ const BLANK: EntryInput = {
   color: TILE_COLORS[1],
 };
 
-/** Adds a password, or edits the one named by the `id` parameter. */
+/** Adds a password (optionally starting from a generated one), or edits the one named by `id`. */
 export default function EntryFormScreen() {
   const theme = useTheme();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, password: suggested } = useLocalSearchParams<{ id?: string; password?: string }>();
   const { entries, add, update } = useEntries();
   const existing = entries.find((entry) => entry.id === id);
-  const [form, setForm] = useState<EntryInput>(() => existing ?? BLANK);
+  const [form, setForm] = useState<EntryInput>(() => existing ?? { ...BLANK, password: suggested ?? '' });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -67,6 +68,13 @@ export default function EntryFormScreen() {
       />
       <PasswordField label="Password" value={form.password} onChangeText={(password) => set({ password })} />
       <StrengthMeter strength={rateStrength(form.password)} />
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => set({ password: generatePassword(DEFAULT_GENERATOR) })}
+        style={styles.generate}>
+        <Icon name="refresh" color={theme.accentText} size={18} />
+        <Text style={[styles.generateText, { color: theme.accentText }]}>Generate a strong password</Text>
+      </Pressable>
       <TextField
         label="Website (optional)"
         value={form.website}
@@ -104,6 +112,8 @@ export default function EntryFormScreen() {
 const styles = StyleSheet.create({
   title: { fontSize: 28, lineHeight: 34, fontWeight: '600' },
   label: { fontSize: 13 },
+  generate: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, alignSelf: 'flex-start' },
+  generateText: { fontSize: 15, fontWeight: '500' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   swatch: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });
