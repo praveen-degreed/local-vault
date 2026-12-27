@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 import { findBrandIcon } from './brand-icons';
+import { markDriveBackupPending } from './drive-pending';
 import { addEntry, deleteEntry, listEntries, replaceAllEntries, setEntryIcon, updateEntry } from './entries';
 import type { Entry, EntryInput } from './entry';
 import { usePreferences } from './preferences';
@@ -10,6 +11,12 @@ import { fetchSiteIcon, toDataUri } from './site-icons';
 type EntriesStore = {
   /** Every entry in the open vault, alphabetical. Empty while locked. */
   entries: Entry[];
+  /** True once the open vault's entries are loaded. False while locked or still loading. */
+  ready: boolean;
+  /** Goes up every time something a backup holds has changed. */
+  revision: number;
+  /** Says the backup is out of date for a reason outside the entries, such as a new master password. */
+  markChanged(): void;
   add(input: EntryInput): Promise<Entry>;
   update(id: string, input: EntryInput): Promise<void>;
   remove(id: string): Promise<void>;
@@ -35,7 +42,14 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
   const { preferences } = usePreferences();
   // Entries are remembered together with the database they came from, so a lock hides them at once.
   const [loaded, setLoaded] = useState<{ db: unknown; entries: Entry[] }>({ db: null, entries: [] });
-  const entries = db != null && loaded.db === db ? loaded.entries : [];
+  const ready = db != null && loaded.db === db;
+  const entries = ready ? loaded.entries : [];
+  const [revision, setRevision] = useState(0);
+
+  function markChanged() {
+    void markDriveBackupPending();
+    setRevision((current) => current + 1);
+  }
 
   useEffect(() => {
     if (db == null) return;
@@ -51,6 +65,7 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
   async function reload() {
     const open = requireDb();
     setLoaded({ db: open, entries: await listEntries(open) });
+    markChanged();
   }
 
   function requireDb() {
@@ -79,6 +94,9 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
 
   const store: EntriesStore = {
     entries,
+    ready,
+    revision,
+    markChanged,
     async add(input) {
       const entry = await addEntry(requireDb(), input);
       await reload();

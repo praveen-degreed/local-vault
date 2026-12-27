@@ -5,11 +5,11 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { ErrorText, PasswordField } from '@/components/fields';
 import { PlainScreen } from '@/components/plain-screen';
-import { decryptBackup, encryptBackup, UnreadableEnvelopeError, WrongPasswordError } from '@/crypto/envelope';
+import { decryptAnyBackup, encryptBackup, UnreadableEnvelopeError, WrongPasswordError } from '@/crypto/envelope';
 import { useTheme } from '@/hooks/use-theme';
 import { nameBackupFile, parseBackup, serializeBackup, UnreadableBackupError } from '@/vault/backup';
 import { pickBackupFile, saveBackupFile } from '@/vault/backup-files';
-import { downloadDriveBackup, DriveError, uploadDriveBackup } from '@/vault/drive';
+import { downloadDriveBackup, DriveError } from '@/vault/drive';
 import { connectDrive, disconnectDrive, withDrive } from '@/vault/drive-account';
 import { useEntries } from '@/vault/entries-context';
 import { usePreferences } from '@/vault/preferences';
@@ -21,7 +21,7 @@ const count = (n: number) => `${n} ${n === 1 ? 'password' : 'passwords'}`;
 export default function BackupScreen() {
   const theme = useTheme();
   const vault = useVault();
-  const { entries, replaceAll } = useEntries();
+  const { entries, replaceAll, markChanged } = useEntries();
   const { preferences, change } = usePreferences();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -62,8 +62,8 @@ export default function BackupScreen() {
     const reason = error instanceof DriveError ? error.reason : 'failed';
     if (reason === 'offline') fail('No connection. Nothing was changed.');
     else if (reason === 'signed-out') {
-      change({ driveEmail: null });
-      fail('Google sign-in has expired. Connect Google Drive again.');
+      change({ driveProblem: 'signed-out' });
+      fail('Google sign-in has expired. Sign in again below.');
     } else fail('Google Drive did not accept the request. Nothing was changed.');
   };
 
@@ -72,7 +72,10 @@ export default function BackupScreen() {
     setMessage({ text: '', good: false });
     try {
       const email = await vault.withoutAutoLock(connectDrive);
-      if (email != null) change({ driveEmail: email });
+      if (email == null) return;
+      change({ driveEmail: email, driveProblem: null });
+      // The first backup goes up straight away.
+      markChanged();
     } catch {
       fail('Google sign-in did not finish.');
     } finally {
@@ -83,30 +86,9 @@ export default function BackupScreen() {
   async function disconnect() {
     setBusy(true);
     await disconnectDrive().catch(() => {});
-    change({ driveEmail: null, lastDriveBackupAt: null });
+    change({ driveEmail: null, lastDriveBackupAt: null, driveProblem: null });
     setMessage({ text: 'Disconnected. The backup already in Drive was left there.', good: true });
     setBusy(false);
-  }
-
-  async function backUpToDrive() {
-    setBusy(true);
-    setMessage({ text: '', good: false });
-    try {
-      if (!(await vault.verifyPassword(password))) {
-        fail('That is not the master password.');
-        return;
-      }
-      const now = Date.now();
-      const encrypted = await encryptBackup(password, serializeBackup(entries, now));
-      await vault.withoutAutoLock(() => withDrive((token) => uploadDriveBackup(token, encrypted)));
-      change({ lastDriveBackupAt: now, lastBackupAt: now });
-      setPassword('');
-      setMessage({ text: `Saved ${count(entries.length)} to Google Drive, encrypted.`, good: true });
-    } catch (error) {
-      failDrive(error);
-    } finally {
-      setBusy(false);
-    }
   }
 
   async function restoreBackup(fromDrive = false) {
@@ -124,7 +106,7 @@ export default function BackupScreen() {
       } else picked = await vault.withoutAutoLock(pickBackupFile);
       if (picked == null) return;
       const from = picked.name;
-      const restored = parseBackup(await decryptBackup(password, picked.text));
+      const restored = parseBackup(await decryptAnyBackup(password, picked.text));
       Alert.alert(
         'Replace this vault?',
         `Everything in the vault now (${count(entries.length)}) will be replaced by what is in ${from} (${count(restored.length)}). This cannot be undone.`,
@@ -203,18 +185,32 @@ export default function BackupScreen() {
         ) : (
           <>
             <Text style={[styles.body, { color: theme.textSecondary }]}>
-              Connected as {preferences.driveEmail}.{' '}
+              Connected as {preferences.driveEmail}. The encrypted backup is saved to Drive by itself after every
+              change.{' '}
               {preferences.lastDriveBackupAt == null
-                ? 'Nothing saved to Drive from this phone yet.'
-                : `Last saved ${new Date(preferences.lastDriveBackupAt).toLocaleString()}.`}{' '}
-              It is saved only when you tap the button, so do it after adding or changing passwords.
+                ? 'Nothing saved from this phone yet.'
+                : `Last saved ${new Date(preferences.lastDriveBackupAt).toLocaleString()}.`}
             </Text>
-            <SecondaryButton
-              label="Back up to Google Drive"
-              color={theme.accentText}
-              disabled={busy || password === ''}
-              onPress={backUpToDrive}
-            />
+            {preferences.driveProblem != null && (
+              <ErrorText
+                message={
+                  preferences.driveProblem === 'offline'
+                    ? 'The newest changes are not in Drive yet: no connection. It will try again by itself.'
+                    : preferences.driveProblem === 'signed-out'
+                      ? 'The newest changes are not in Drive: Google sign-in has expired. Sign in again.'
+                      : 'The newest changes are not in Drive: Google refused the upload. It will try again.'
+                }
+              />
+            )}
+            {preferences.driveProblem === 'signed-out' && (
+              <SecondaryButton
+                label="Sign in to Google again"
+                color={theme.accentText}
+                disabled={busy}
+                onPress={connect}
+              />
+            )}
+            <SecondaryButton label="Back up now" color={theme.accentText} disabled={busy} onPress={markChanged} />
             <SecondaryButton
               label="Restore from Google Drive"
               color={theme.accentText}

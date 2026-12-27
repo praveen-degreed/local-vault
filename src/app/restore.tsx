@@ -6,7 +6,7 @@ import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { ErrorText, PasswordField } from '@/components/fields';
 import { PlainScreen } from '@/components/plain-screen';
 import { RecoveryCodeCard } from '@/components/recovery-code-card';
-import { decryptBackup, UnreadableEnvelopeError, WrongPasswordError } from '@/crypto/envelope';
+import { decryptAnyBackup, UnreadableEnvelopeError, WrongPasswordError } from '@/crypto/envelope';
 import { createRecoveryCode } from '@/crypto/recovery-code';
 import { useTheme } from '@/hooks/use-theme';
 import { parseBackup, UnreadableBackupError } from '@/vault/backup';
@@ -40,7 +40,7 @@ export default function RestoreScreen() {
     setError('');
     try {
       const text = fromDrive ? await fetchFromDrive() : ((await pickBackupFile())?.text ?? null);
-      if (text != null) setRestored(parseBackup(await decryptBackup(password, text)));
+      if (text != null) setRestored(parseBackup(await decryptAnyBackup(password, text)));
     } catch (problem) {
       if (problem instanceof DriveError) {
         setError(problem.reason === 'offline' ? 'No connection.' : 'Google Drive could not be reached.');

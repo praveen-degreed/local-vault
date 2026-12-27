@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { Brand } from '@/constants/theme';
+import { DriveSync } from '@/vault/drive-sync';
 import { EntriesProvider } from '@/vault/entries-context';
 import { PreferencesProvider, usePreferences } from '@/vault/preferences';
 import { useVault, VaultProvider } from '@/vault/session';
@@ -58,6 +59,7 @@ export default function RootLayout() {
       <VaultProvider>
         <StatusBar style="auto" />
         <EntriesProvider>
+          <DriveSync />
           <RootNavigator />
         </EntriesProvider>
       </VaultProvider>

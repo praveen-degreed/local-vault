@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 
 import {
   createVaultKey,
+  encryptBackupWithVaultKey,
   rewrapVaultKey,
   unwrapVaultKey,
   unwrapVaultKeyWithRecoveryCode,
@@ -41,6 +42,8 @@ type Session = {
    * `useBiometrics` also stores the fingerprint-protected key copy.
    */
   createVault(password: string, recoveryCode: string, useBiometrics: boolean, entries?: Entry[]): Promise<void>;
+  /** Encrypts backup contents with the open vault's key, for the automatic Drive backup. No password needed. */
+  sealBackup(contents: string): Promise<string>;
   /** Checks the master password without changing anything. */
   verifyPassword(password: string): Promise<boolean>;
   /**
@@ -152,6 +155,12 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         await keyStore.saveEnvelope(created.envelope);
         await keyStore.saveAttempts(NO_ATTEMPTS);
         await open(created.vaultKey, entries);
+      },
+
+      async sealBackup(contents) {
+        const envelope = await keyStore.loadEnvelope();
+        if (vaultKey.current == null || envelope == null) throw new Error('The vault is locked');
+        return encryptBackupWithVaultKey(vaultKey.current, envelope, contents);
       },
 
       async verifyPassword(password) {

@@ -6,12 +6,14 @@ import { PrimaryButton } from '@/components/buttons';
 import { ErrorText, PasswordField, StrengthMeter } from '@/components/fields';
 import { PlainScreen } from '@/components/plain-screen';
 import { useTheme } from '@/hooks/use-theme';
+import { useEntries } from '@/vault/entries-context';
 import { useVault } from '@/vault/session';
 import { findMasterPasswordProblem, rateStrength } from '@/vault/strength';
 
 export default function ChangePasswordScreen() {
   const theme = useTheme();
   const vault = useVault();
+  const { markChanged } = useEntries();
   const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
@@ -27,6 +29,8 @@ export default function ChangePasswordScreen() {
     setError('');
     try {
       if (await vault.changePassword(current, password)) {
+        // The Drive backup opens with the master password, so it is saved again under the new one.
+        markChanged();
         router.back();
         return;
       }

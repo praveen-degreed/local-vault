@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 export type Preferences = {
   /** Seconds the app may stay in the background before the vault locks. 0 locks at once. */
@@ -16,6 +16,8 @@ export type Preferences = {
   driveEmail: string | null;
   /** When the backup was last saved to Google Drive, in milliseconds since 1970. */
   lastDriveBackupAt: number | null;
+  /** Why the last automatic Drive backup did not go through, or null when it did. */
+  driveProblem: 'offline' | 'signed-out' | 'failed' | null;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -26,6 +28,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   siteIcons: false,
   driveEmail: null,
   lastDriveBackupAt: null,
+  driveProblem: null,
 };
 
 export const AUTO_LOCK_CHOICES = [
@@ -55,15 +58,20 @@ export function usePreferences(): Store {
 /** App settings. They hold no secrets and stay on the phone; the safest values apply until they load. */
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState(DEFAULT_PREFERENCES);
+  // The newest values, so a change made after a long task does not undo one made during it.
+  const latest = useRef(DEFAULT_PREFERENCES);
 
   useEffect(() => {
     void SecureStore.getItemAsync(KEY).then((saved) => {
-      if (saved != null) setPreferences({ ...DEFAULT_PREFERENCES, ...JSON.parse(saved) });
+      if (saved == null) return;
+      latest.current = { ...DEFAULT_PREFERENCES, ...JSON.parse(saved) };
+      setPreferences(latest.current);
     });
   }, []);
 
   function change(changes: Partial<Preferences>) {
-    const next = { ...preferences, ...changes };
+    const next = { ...latest.current, ...changes };
+    latest.current = next;
     setPreferences(next);
     void SecureStore.setItemAsync(KEY, JSON.stringify(next));
   }

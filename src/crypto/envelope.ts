@@ -107,3 +107,44 @@ export async function decryptBackup(password: string, fileText: string): Promise
   }
   return new TextDecoder().decode(await unsealWithPassword('backup', password, envelope));
 }
+
+const KEYED_CONTEXT = utf8ToBytes('localvault keyed-backup 1');
+
+/**
+ * A backup the app can make while unlocked without asking for the master password again:
+ * the contents sealed with the vault key, next to that key as it is already stored, wrapped by
+ * the master password. Opening it needs the master password, exactly like a backup file.
+ */
+export function encryptBackupWithVaultKey(vaultKey: Uint8Array, wrappedKey: Envelope, contents: string): string {
+  return JSON.stringify({
+    format: 'localvault',
+    kind: 'keyed-backup',
+    version: 1,
+    key: wrappedKey,
+    data: bytesToHex(seal(vaultKey, utf8ToBytes(contents), KEYED_CONTEXT)),
+  });
+}
+
+/** Opens either kind of backup with the master password it was made under. */
+export async function decryptAnyBackup(password: string, fileText: string): Promise<string> {
+  let parsed: { kind?: unknown; version?: unknown; key?: Envelope; data?: unknown } | null = null;
+  try {
+    parsed = JSON.parse(fileText);
+  } catch {
+    // decryptBackup reports the unreadable file.
+  }
+  if (parsed?.kind !== 'keyed-backup') return decryptBackup(password, fileText);
+
+  if (parsed.version !== 1) throw new UnreadableEnvelopeError('it was made by a newer version of the app');
+  if (typeof parsed.key !== 'object' || parsed.key === null || typeof parsed.data !== 'string') {
+    throw new UnreadableEnvelopeError('the file is not valid');
+  }
+  const vaultKey = await unwrapVaultKey(password, parsed.key);
+  try {
+    return new TextDecoder().decode(unseal(vaultKey, hexToBytes(parsed.data), KEYED_CONTEXT));
+  } catch {
+    throw new UnreadableEnvelopeError('the file is damaged');
+  } finally {
+    vaultKey.fill(0);
+  }
+}
