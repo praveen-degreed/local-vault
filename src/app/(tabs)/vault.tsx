@@ -91,7 +91,7 @@ export default function VaultScreen() {
             <Pressable
               key={entry.id}
               accessibilityRole="button"
-              accessibilityLabel={`${entry.title}, ${entry.username}`}
+              accessibilityLabel={[entry.title, entry.username].filter(Boolean).join(', ')}
               onPress={() => router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
               style={[styles.row, { backgroundColor: theme.card, borderColor: theme.border }]}>
               <EntryTile title={entry.title} color={entry.color} />

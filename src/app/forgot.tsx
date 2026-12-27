@@ -17,7 +17,14 @@ export default function ForgotScreen() {
       [
         { text: 'Cancel', style: 'cancel' },
         // On success the app returns to the welcome screen by itself.
-        { text: 'Erase everything', style: 'destructive', onPress: () => void vault.eraseVault() },
+        {
+          text: 'Erase everything',
+          style: 'destructive',
+          onPress: () =>
+            void vault
+              .eraseVault()
+              .catch(() => Alert.alert('The vault was not erased', 'Close the app fully, open it and try again.')),
+        },
       ],
     );
   }

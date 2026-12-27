@@ -22,6 +22,7 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={status === 'new'}>
         <Stack.Screen name="setup" />
+        <Stack.Screen name="restore" />
       </Stack.Protected>
       <Stack.Protected guard={status === 'locked'}>
         <Stack.Screen name="forgot" />
@@ -32,6 +33,7 @@ function RootNavigator() {
         <Stack.Screen name="entry/[id]" />
         <Stack.Screen name="entry/form" />
         <Stack.Screen name="change-password" />
+        <Stack.Screen name="backup" />
       </Stack.Protected>
     </Stack>
   );

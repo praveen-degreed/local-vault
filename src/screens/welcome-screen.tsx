@@ -30,7 +30,7 @@ export function WelcomeScreen() {
         <View style={styles.actions}>
           <PrimaryButton label="Create my vault" onPress={() => router.push('/setup')} />
           <SecondaryButton label="Restore from Google Drive" onPress={() => {}} />
-          <SecondaryButton label="Restore from a backup file" onPress={() => {}} />
+          <SecondaryButton label="Restore from a backup file" onPress={() => router.push('/restore')} />
         </View>
       </SafeAreaView>
     </LinearGradient>

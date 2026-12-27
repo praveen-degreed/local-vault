@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { addEntry, deleteEntry, listEntries, updateEntry } from './entries';
+import { addEntry, deleteEntry, listEntries, replaceAllEntries, updateEntry } from './entries';
 import type { Entry, EntryInput } from './entry';
 import { useVault } from './session';
 
@@ -10,6 +10,8 @@ type EntriesStore = {
   add(input: EntryInput): Promise<Entry>;
   update(id: string, input: EntryInput): Promise<void>;
   remove(id: string): Promise<void>;
+  /** Swaps the whole vault for the given entries, all or nothing. */
+  replaceAll(entries: Entry[]): Promise<void>;
 };
 
 const EntriesContext = createContext<EntriesStore | null>(null);
@@ -57,6 +59,10 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
     },
     async update(id, input) {
       await updateEntry(requireDb(), id, input);
+      await reload();
+    },
+    async replaceAll(next) {
+      await replaceAllEntries(requireDb(), next);
       await reload();
     },
     async remove(id) {

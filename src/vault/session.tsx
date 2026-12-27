@@ -13,6 +13,8 @@ import {
 
 import { getWaitMs, NO_ATTEMPTS, recordFailure } from './backoff';
 import { deleteVaultDatabase, openVaultDatabase } from './database';
+import { replaceAllEntries } from './entries';
+import type { Entry } from './entry';
 import * as keyStore from './key-store';
 import { usePreferences } from './preferences';
 
@@ -35,9 +37,17 @@ type Session = {
   biometricsAvailable: boolean;
   /**
    * Creates the vault and opens it. The recovery code is the one already shown to the person.
+   * `entries` fills the new vault, for restoring a backup.
    * `useBiometrics` also stores the fingerprint-protected key copy.
    */
-  createVault(password: string, recoveryCode: string, useBiometrics: boolean): Promise<void>;
+  createVault(password: string, recoveryCode: string, useBiometrics: boolean, entries?: Entry[]): Promise<void>;
+  /** Checks the master password without changing anything. */
+  verifyPassword(password: string): Promise<boolean>;
+  /**
+   * Runs a task that sends the person out of the app on purpose (a file picker or the share sheet)
+   * without that counting as leaving for auto-lock.
+   */
+  withoutAutoLock<T>(task: () => Promise<T>): Promise<T>;
   /** Opens the vault with the recovery code and replaces the master password. Wrong codes count as wrong tries. */
   recoverWithCode(recoveryCode: string, newPassword: string): Promise<PasswordUnlockResult>;
   /** Milliseconds before another master password try is allowed; 0 when one is allowed now. */
@@ -66,6 +76,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   const [biometricsAvailable] = useState(() => keyStore.canUseBiometrics());
   const vaultKey = useRef<Uint8Array | null>(null);
   const openDb = useRef<SQLiteDatabase | null>(null);
+  const autoLockPaused = useRef(false);
 
   useEffect(() => {
     (async () => {
@@ -75,8 +86,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
-  const open = useCallback(async (key: Uint8Array) => {
+  const open = useCallback(async (key: Uint8Array, entries?: Entry[]) => {
     const database = await openVaultDatabase(key);
+    if (entries) await replaceAllEntries(database, entries);
     vaultKey.current = key;
     openDb.current = database;
     setDb(database);
@@ -105,6 +117,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const subscription = AppState.addEventListener('change', (state) => {
       clearTimeout(timer);
+      if (autoLockPaused.current) return;
       if (state === 'background') {
         leftAt = Date.now();
         // The timer covers a phone that keeps the app running; the check on return covers one that pauses it.
@@ -128,7 +141,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       biometricsOn,
       biometricsAvailable,
 
-      async createVault(password, recoveryCode, useBiometrics) {
+      async createVault(password, recoveryCode, useBiometrics, entries) {
         const created = await createVaultKey(password);
         const recovery = await wrapVaultKeyWithRecoveryCode(created.vaultKey, recoveryCode);
         if (useBiometrics) {
@@ -138,7 +151,28 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         await keyStore.saveRecoveryEnvelope(recovery);
         await keyStore.saveEnvelope(created.envelope);
         await keyStore.saveAttempts(NO_ATTEMPTS);
-        await open(created.vaultKey);
+        await open(created.vaultKey, entries);
+      },
+
+      async verifyPassword(password) {
+        const envelope = await keyStore.loadEnvelope();
+        if (envelope == null) return false;
+        try {
+          (await unwrapVaultKey(password, envelope)).fill(0);
+          return true;
+        } catch (error) {
+          if (error instanceof WrongPasswordError) return false;
+          throw error;
+        }
+      },
+
+      async withoutAutoLock(task) {
+        autoLockPaused.current = true;
+        try {
+          return await task();
+        } finally {
+          autoLockPaused.current = false;
+        }
       },
 
       async recoverWithCode(recoveryCode, newPassword) {
@@ -229,7 +263,13 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
       async eraseVault() {
         await close();
-        await deleteVaultDatabase();
+        try {
+          await deleteVaultDatabase();
+        } catch (error) {
+          // The vault file is still there and still needs its key, so keep the keys and stay locked.
+          setStatus('locked');
+          throw error;
+        }
         await keyStore.clearKeyStore();
         setBiometricsOn(false);
         setStatus('new');

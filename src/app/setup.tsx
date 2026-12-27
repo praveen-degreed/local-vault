@@ -6,7 +6,8 @@ import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { ErrorText, PasswordField, StrengthMeter } from '@/components/fields';
 import { Icon } from '@/components/icon';
 import { PlainScreen } from '@/components/plain-screen';
-import { Mono, Radius } from '@/constants/theme';
+import { RecoveryCodeCard } from '@/components/recovery-code-card';
+import { Radius } from '@/constants/theme';
 import { createRecoveryCode } from '@/crypto/recovery-code';
 import { useTheme } from '@/hooks/use-theme';
 import { useVault } from '@/vault/session';
@@ -128,30 +129,7 @@ export default function SetupScreen() {
           If you forget your master password, this code opens the vault and lets you choose a new one. It is
           shown only now. Write it on paper and keep it somewhere safe at home, not on this phone.
         </Text>
-        <View
-          accessible
-          accessibilityLabel={`Recovery code: ${recoveryCode.split('').join(' ')}`}
-          style={[styles.codeBox, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          {recoveryCode.split('-').map((group, index) => (
-            <Text key={index} style={[styles.codeGroup, { color: theme.text }]}>
-              {group}
-            </Text>
-          ))}
-        </View>
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: codeSaved }}
-          onPress={() => setCodeSaved(!codeSaved)}
-          style={[styles.tickRow, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <View
-            style={[
-              styles.tick,
-              { borderColor: theme.accentText, backgroundColor: codeSaved ? theme.accentText : 'transparent' },
-            ]}>
-            {codeSaved && <Icon name="check" color={theme.background} size={18} />}
-          </View>
-          <Text style={[styles.tickLabel, { color: theme.text }]}>I have written the code down.</Text>
-        </Pressable>
+        <RecoveryCodeCard code={recoveryCode} saved={codeSaved} onSavedChange={setCodeSaved} />
       </PlainScreen>
     );
   }
@@ -204,17 +182,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     marginTop: 6,
   },
-  codeBox: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    columnGap: 22,
-    rowGap: 12,
-    padding: 18,
-    borderWidth: 1,
-    borderRadius: Radius.card,
-  },
-  codeGroup: { fontFamily: Mono, fontSize: 22, letterSpacing: 2, width: '40%', textAlign: 'center' },
   tick: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   tickLabel: { flex: 1, fontSize: 15, lineHeight: 21 },
 });

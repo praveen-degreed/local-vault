@@ -8,9 +8,11 @@ export type Preferences = {
   clipboardSeconds: number;
   /** Blocks screenshots, screen recording and the preview in the recent-apps list. */
   blockScreenshots: boolean;
+  /** When a backup file was last exported, in milliseconds since 1970. Null when never. */
+  lastBackupAt: number | null;
 };
 
-export const DEFAULT_PREFERENCES: Preferences = { autoLockSeconds: 0, clipboardSeconds: 30, blockScreenshots: true };
+export const DEFAULT_PREFERENCES: Preferences = { autoLockSeconds: 0, clipboardSeconds: 30, blockScreenshots: true, lastBackupAt: null };
 
 export const AUTO_LOCK_CHOICES = [
   { seconds: 0, label: 'At once' },

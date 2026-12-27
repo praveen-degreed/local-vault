@@ -30,7 +30,14 @@ export default function SettingsScreen() {
       'Every password saved in LocalVault on this phone will be deleted. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Erase everything', style: 'destructive', onPress: () => void vault.eraseVault() },
+        {
+          text: 'Erase everything',
+          style: 'destructive',
+          onPress: () =>
+            void vault
+              .eraseVault()
+              .catch(() => Alert.alert('The vault was not erased', 'Close the app fully, open it and try again.')),
+        },
       ],
     );
   }
@@ -135,6 +142,22 @@ export default function SettingsScreen() {
       <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: theme.danger }]}>
         {notice}
       </Text>
+      {heading('Backup')}
+      {card(
+        <>
+          <View style={styles.block}>
+            <Text style={[styles.rowLabel, { color: theme.text }]}>Backup file</Text>
+            <Text style={[styles.hint, { color: preferences.lastBackupAt == null ? theme.danger : theme.textSecondary }]}>
+              {preferences.lastBackupAt == null
+                ? 'No backup yet. If this phone is lost, so are your passwords.'
+                : `Last exported on ${new Date(preferences.lastBackupAt).toLocaleDateString()}.`}
+            </Text>
+          </View>
+          <View style={[styles.divider, { borderTopColor: theme.border }]}>
+            {action('Export or restore a backup', () => router.push('/backup'))}
+          </View>
+        </>,
+      )}
       {heading('Danger')}
       {card(action('Erase this vault', confirmErase, theme.danger))}
     </HeroScreen>
