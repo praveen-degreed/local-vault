@@ -46,7 +46,7 @@ export default function SafetyScreen() {
           accessibilityLabel={`${entry.title}: ${describeProblems(problems)}. Change password.`}
           onPress={() => router.push({ pathname: '/entry/form', params: { id: entry.id } })}
           style={[styles.row, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <EntryTile title={entry.title} color={entry.color} />
+          <EntryTile title={entry.title} website={entry.website} color={entry.color} />
           <View style={styles.grow}>
             <Text numberOfLines={1} style={[styles.rowTitle, { color: theme.text }]}>
               {entry.title}

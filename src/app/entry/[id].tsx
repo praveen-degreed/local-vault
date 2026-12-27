@@ -102,7 +102,7 @@ export default function EntryScreen() {
         </>
       }>
       <View style={styles.header}>
-        <EntryTile title={entry.title} color={entry.color} size={56} />
+        <EntryTile title={entry.title} website={entry.website} color={entry.color} size={56} />
         <View style={styles.grow}>
           <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
             {entry.title}
