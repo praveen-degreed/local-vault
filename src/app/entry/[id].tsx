@@ -8,11 +8,13 @@ import { Icon } from '@/components/icon';
 import { PlainScreen } from '@/components/plain-screen';
 import { Mono, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { CLIPBOARD_CLEAR_SECONDS, copySecret } from '@/vault/clipboard';
+import { copySecret } from '@/vault/clipboard';
 import { useEntries } from '@/vault/entries-context';
+import { usePreferences } from '@/vault/preferences';
 
 export default function EntryScreen() {
   const theme = useTheme();
+  const seconds = usePreferences().preferences.clipboardSeconds;
   const { id } = useLocalSearchParams<{ id: string }>();
   const { entries, remove } = useEntries();
   const [shown, setShown] = useState(false);
@@ -35,8 +37,8 @@ export default function EntryScreen() {
   }
 
   async function copy(label: string, text: string) {
-    await copySecret(text);
-    setNotice(`${label} copied. The clipboard clears in ${CLIPBOARD_CLEAR_SECONDS} seconds.`);
+    await copySecret(text, seconds);
+    setNotice(`${label} copied. The clipboard clears in ${seconds} seconds.`);
   }
 
   function confirmDelete(title: string, entryId: string) {

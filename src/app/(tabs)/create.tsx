@@ -8,7 +8,7 @@ import { Icon } from '@/components/icon';
 import { HeroScreen } from '@/components/screen';
 import { Brand, Mono, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { CLIPBOARD_CLEAR_SECONDS, copySecret } from '@/vault/clipboard';
+import { copySecret } from '@/vault/clipboard';
 import {
   DEFAULT_GENERATOR,
   generatePassword,
@@ -16,6 +16,7 @@ import {
   MIN_LENGTH,
   type GeneratorOptions,
 } from '@/vault/generator';
+import { usePreferences } from '@/vault/preferences';
 import { rateStrength } from '@/vault/strength';
 
 const KINDS = [
@@ -27,6 +28,7 @@ const KINDS = [
 
 export default function CreateScreen() {
   const theme = useTheme();
+  const seconds = usePreferences().preferences.clipboardSeconds;
   const [options, setOptions] = useState<GeneratorOptions>(DEFAULT_GENERATOR);
   const [password, setPassword] = useState(() => generatePassword(DEFAULT_GENERATOR));
   const [notice, setNotice] = useState('');
@@ -46,8 +48,8 @@ export default function CreateScreen() {
   }
 
   async function copy() {
-    await copySecret(password);
-    setNotice(`Copied. The clipboard clears in ${CLIPBOARD_CLEAR_SECONDS} seconds.`);
+    await copySecret(password, seconds);
+    setNotice(`Copied. The clipboard clears in ${seconds} seconds.`);
   }
 
   return (

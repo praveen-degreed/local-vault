@@ -1,0 +1,56 @@
+import * as SecureStore from 'expo-secure-store';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+
+export type Preferences = {
+  /** Seconds the app may stay in the background before the vault locks. 0 locks at once. */
+  autoLockSeconds: number;
+  /** Seconds a copied password stays on the clipboard. */
+  clipboardSeconds: number;
+  /** Blocks screenshots, screen recording and the preview in the recent-apps list. */
+  blockScreenshots: boolean;
+};
+
+export const DEFAULT_PREFERENCES: Preferences = { autoLockSeconds: 0, clipboardSeconds: 30, blockScreenshots: true };
+
+export const AUTO_LOCK_CHOICES = [
+  { seconds: 0, label: 'At once' },
+  { seconds: 60, label: '1 min' },
+  { seconds: 300, label: '5 min' },
+];
+
+export const CLIPBOARD_CHOICES = [
+  { seconds: 15, label: '15 s' },
+  { seconds: 30, label: '30 s' },
+  { seconds: 60, label: '60 s' },
+];
+
+const KEY = 'app.preferences';
+
+type Store = { preferences: Preferences; change(changes: Partial<Preferences>): void };
+
+const PreferencesContext = createContext<Store | null>(null);
+
+export function usePreferences(): Store {
+  const store = useContext(PreferencesContext);
+  if (store == null) throw new Error('usePreferences must be used inside PreferencesProvider');
+  return store;
+}
+
+/** App settings. They hold no secrets and stay on the phone; the safest values apply until they load. */
+export function PreferencesProvider({ children }: { children: ReactNode }) {
+  const [preferences, setPreferences] = useState(DEFAULT_PREFERENCES);
+
+  useEffect(() => {
+    void SecureStore.getItemAsync(KEY).then((saved) => {
+      if (saved != null) setPreferences({ ...DEFAULT_PREFERENCES, ...JSON.parse(saved) });
+    });
+  }, []);
+
+  function change(changes: Partial<Preferences>) {
+    const next = { ...preferences, ...changes };
+    setPreferences(next);
+    void SecureStore.setItemAsync(KEY, JSON.stringify(next));
+  }
+
+  return <PreferencesContext.Provider value={{ preferences, change }}>{children}</PreferencesContext.Provider>;
+}

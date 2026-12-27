@@ -1,9 +1,12 @@
 import { Stack } from 'expo-router';
+import * as ScreenCapture from 'expo-screen-capture';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { Brand } from '@/constants/theme';
 import { EntriesProvider } from '@/vault/entries-context';
+import { PreferencesProvider, usePreferences } from '@/vault/preferences';
 import { useVault, VaultProvider } from '@/vault/session';
 
 /** Which screens exist depends on the vault: none yet, locked, or unlocked. Changing state moves the person. */
@@ -28,18 +31,34 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="entry/[id]" />
         <Stack.Screen name="entry/form" />
+        <Stack.Screen name="change-password" />
       </Stack.Protected>
     </Stack>
   );
 }
 
+/** Keeps the app out of screenshots, screen recordings and the recent-apps preview while the setting is on. */
+function ScreenshotGuard() {
+  const { blockScreenshots } = usePreferences().preferences;
+
+  useEffect(() => {
+    if (blockScreenshots) void ScreenCapture.preventScreenCaptureAsync();
+    else void ScreenCapture.allowScreenCaptureAsync();
+  }, [blockScreenshots]);
+
+  return null;
+}
+
 export default function RootLayout() {
   return (
-    <VaultProvider>
-      <StatusBar style="auto" />
-      <EntriesProvider>
-        <RootNavigator />
-      </EntriesProvider>
-    </VaultProvider>
+    <PreferencesProvider>
+      <ScreenshotGuard />
+      <VaultProvider>
+        <StatusBar style="auto" />
+        <EntriesProvider>
+          <RootNavigator />
+        </EntriesProvider>
+      </VaultProvider>
+    </PreferencesProvider>
   );
 }

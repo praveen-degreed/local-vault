@@ -14,6 +14,7 @@ import {
 import { getWaitMs, NO_ATTEMPTS, recordFailure } from './backoff';
 import { deleteVaultDatabase, openVaultDatabase } from './database';
 import * as keyStore from './key-store';
+import { usePreferences } from './preferences';
 
 /** `new`: no vault on this phone. `locked`: a vault exists and is closed. `unlocked`: entries can be read. */
 export type VaultStatus = 'loading' | 'new' | 'locked' | 'unlocked';
@@ -44,6 +45,8 @@ type Session = {
   unlockWithPassword(password: string): Promise<PasswordUnlockResult>;
   unlockWithBiometrics(): Promise<BiometricUnlockResult>;
   setBiometrics(on: boolean): Promise<void>;
+  /** Replaces the master password. Returns false when the current one is wrong. Entries are untouched. */
+  changePassword(currentPassword: string, newPassword: string): Promise<boolean>;
   lock(): Promise<void>;
   eraseVault(): Promise<void>;
 };
@@ -95,12 +98,28 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     setStatus('locked');
   }, [close]);
 
+  // Lock when the app has been out of sight for longer than the chosen time.
+  const autoLockMs = usePreferences().preferences.autoLockSeconds * 1000;
   useEffect(() => {
+    let leftAt: number | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'background') void lock();
+      clearTimeout(timer);
+      if (state === 'background') {
+        leftAt = Date.now();
+        // The timer covers a phone that keeps the app running; the check on return covers one that pauses it.
+        if (autoLockMs === 0) void lock();
+        else timer = setTimeout(() => void lock(), autoLockMs);
+      } else if (state === 'active') {
+        if (leftAt != null && Date.now() - leftAt >= autoLockMs) void lock();
+        leftAt = null;
+      }
     });
-    return () => subscription.remove();
-  }, [lock]);
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [lock, autoLockMs]);
 
   const session = useMemo<Session>(
     () => ({
@@ -191,6 +210,19 @@ export function VaultProvider({ children }: { children: ReactNode }) {
           await keyStore.turnOffBiometricUnlock();
         }
         setBiometricsOn(on);
+      },
+
+      async changePassword(currentPassword, newPassword) {
+        const envelope = await keyStore.loadEnvelope();
+        if (envelope == null) throw new Error('No vault exists on this phone');
+        try {
+          const key = await unwrapVaultKey(currentPassword, envelope);
+          await keyStore.saveEnvelope(await rewrapVaultKey(key, newPassword));
+          return true;
+        } catch (error) {
+          if (error instanceof WrongPasswordError) return false;
+          throw error;
+        }
       },
 
       lock,
