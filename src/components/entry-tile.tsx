@@ -36,7 +36,14 @@ export function EntryTile({ title, website, color, icon, size = 44 }: Props) {
 }
 
 const styles = StyleSheet.create({
-  tile: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  downloaded: { backgroundColor: '#FFFFFF', borderWidth: StyleSheet.hairlineWidth, borderColor: '#C9D6DC' },
+  // The thin edge keeps a near-black or near-white brand tile visible on a card of the same shade.
+  tile: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderColor: 'rgba(128, 140, 148, 0.45)',
+  },
+  downloaded: { backgroundColor: '#FFFFFF' },
   letter: { color: '#FFFFFF', fontWeight: '600' },
 });
