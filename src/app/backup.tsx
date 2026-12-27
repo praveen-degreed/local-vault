@@ -76,8 +76,10 @@ export default function BackupScreen() {
       change({ driveEmail: email, driveProblem: null });
       // The first backup goes up straight away.
       markChanged();
-    } catch {
-      fail('Google sign-in did not finish.');
+    } catch (error) {
+      // The code tells a wrong console setup (10) from a dropped connection (7) or a blocked account.
+      const code = (error as { code?: unknown } | null)?.code;
+      fail(`Google sign-in did not finish${code == null ? '' : ` (code ${String(code)})`}.`);
     } finally {
       setBusy(false);
     }
