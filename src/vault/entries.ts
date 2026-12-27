@@ -25,21 +25,24 @@ export async function migrate(db: SqlDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version', []);
   if ((row?.user_version ?? 0) >= SCHEMA_VERSION) return;
 
-  await db.execAsync(`
-    CREATE TABLE IF NOT EXISTS entries (
-      id TEXT PRIMARY KEY NOT NULL,
-      title TEXT NOT NULL,
-      username TEXT NOT NULL,
-      password TEXT NOT NULL,
-      website TEXT NOT NULL,
-      notes TEXT NOT NULL,
-      category TEXT NOT NULL,
-      color TEXT NOT NULL,
-      created_at INTEGER NOT NULL,
-      updated_at INTEGER NOT NULL
-    );
-    PRAGMA user_version = ${SCHEMA_VERSION};
-  `);
+  // Table and version change together, so a failed upgrade leaves the old version in place.
+  await db.withTransactionAsync(async () => {
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS entries (
+        id TEXT PRIMARY KEY NOT NULL,
+        title TEXT NOT NULL,
+        username TEXT NOT NULL,
+        password TEXT NOT NULL,
+        website TEXT NOT NULL,
+        notes TEXT NOT NULL,
+        category TEXT NOT NULL,
+        color TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+      PRAGMA user_version = ${SCHEMA_VERSION};
+    `);
+  });
 }
 
 /** Every entry, alphabetical by title without regard to case. */

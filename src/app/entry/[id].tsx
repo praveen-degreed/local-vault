@@ -1,0 +1,140 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { PrimaryButton, SecondaryButton } from '@/components/buttons';
+import { EntryTile } from '@/components/entry-tile';
+import { Icon } from '@/components/icon';
+import { PlainScreen } from '@/components/plain-screen';
+import { Mono, Radius } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { CLIPBOARD_CLEAR_SECONDS, copySecret } from '@/vault/clipboard';
+import { useEntries } from '@/vault/entries-context';
+
+export default function EntryScreen() {
+  const theme = useTheme();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { entries, remove } = useEntries();
+  const [shown, setShown] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  const entry = entries.find((candidate) => candidate.id === id);
+
+  useEffect(() => {
+    if (notice === '') return;
+    const timer = setTimeout(() => setNotice(''), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  if (entry == null) {
+    return (
+      <PlainScreen onBack={() => router.back()}>
+        <Text style={[styles.value, { color: theme.textSecondary }]}>This password is no longer in the vault.</Text>
+      </PlainScreen>
+    );
+  }
+
+  async function copy(label: string, text: string) {
+    await copySecret(text);
+    setNotice(`${label} copied. The clipboard clears in ${CLIPBOARD_CLEAR_SECONDS} seconds.`);
+  }
+
+  function confirmDelete(title: string, entryId: string) {
+    Alert.alert(`Delete ${title}?`, 'This password will be removed from the vault. This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          router.back();
+          await remove(entryId);
+        },
+      },
+    ]);
+  }
+
+  const field = (label: string, value: string, options: { secret?: boolean; copy?: boolean } = {}) =>
+    value === '' ? null : (
+      <View style={[styles.field, { backgroundColor: theme.card, borderColor: theme.border }]}>
+        <View style={styles.grow}>
+          <Text style={[styles.label, { color: theme.textSecondary }]}>{label}</Text>
+          <Text selectable={!options.secret} style={[styles.value, { color: theme.text }, options.secret && styles.mono]}>
+            {options.secret && !shown ? '•'.repeat(12) : value}
+          </Text>
+        </View>
+        {options.secret && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={shown ? 'Hide password' : 'Show password'}
+            onPress={() => setShown(!shown)}
+            style={styles.iconButton}>
+            <Icon name="eye" color={theme.accentText} />
+          </Pressable>
+        )}
+        {options.copy && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Copy ${label.toLowerCase()}`}
+            onPress={() => copy(label, value)}
+            style={styles.iconButton}>
+            <Icon name="copy" color={theme.accentText} />
+          </Pressable>
+        )}
+      </View>
+    );
+
+  return (
+    <PlainScreen
+      onBack={() => router.back()}
+      footer={
+        <>
+          <PrimaryButton
+            label="Edit"
+            onPress={() => router.push({ pathname: '/entry/form', params: { id: entry.id } })}
+          />
+          <SecondaryButton
+            label="Delete"
+            color={theme.danger}
+            onPress={() => confirmDelete(entry.title, entry.id)}
+          />
+        </>
+      }>
+      <View style={styles.header}>
+        <EntryTile title={entry.title} color={entry.color} size={56} />
+        <View style={styles.grow}>
+          <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+            {entry.title}
+          </Text>
+          <Text style={[styles.label, { color: theme.textSecondary }]}>{entry.category}</Text>
+        </View>
+      </View>
+      {field('Username', entry.username, { copy: true })}
+      {field('Password', entry.password, { secret: true, copy: true })}
+      {field('Website', entry.website)}
+      {field('Notes', entry.notes)}
+      <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: theme.success }]}>
+        {notice}
+      </Text>
+    </PlainScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 6 },
+  grow: { flex: 1 },
+  title: { fontSize: 24, fontWeight: '600' },
+  field: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 14,
+    paddingVertical: 10,
+    minHeight: 64,
+    borderWidth: 1,
+    borderRadius: Radius.card,
+  },
+  label: { fontSize: 13 },
+  value: { fontSize: 16, lineHeight: 22, marginTop: 2 },
+  mono: { fontFamily: Mono },
+  iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  notice: { fontSize: 14, minHeight: 20 },
+});
