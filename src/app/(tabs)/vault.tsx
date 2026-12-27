@@ -12,6 +12,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useEntries } from '@/vault/entries-context';
 import { CATEGORIES, type Category } from '@/vault/entry';
 import { filterEntries } from '@/vault/filter';
+import { assessVault } from '@/vault/safety';
 
 export default function VaultScreen() {
   const theme = useTheme();
@@ -20,6 +21,8 @@ export default function VaultScreen() {
   const [category, setCategory] = useState<Category | null>(null);
 
   const shown = filterEntries(entries, search, category);
+  const report = assessVault(entries);
+  const fixCount = report.toFix.length;
   const count = `${entries.length} ${entries.length === 1 ? 'password' : 'passwords'}`;
 
   return (
@@ -29,6 +32,11 @@ export default function VaultScreen() {
           <View style={styles.grow}>
             <Text style={styles.heroLabel}>Your vault</Text>
             <Text style={styles.heroValue}>{count}</Text>
+            {report.score != null && (
+              <Text style={styles.heroLabel}>
+                Safety score {report.score} · {fixCount === 0 ? 'nothing to fix' : `${fixCount} to fix`}
+              </Text>
+            )}
           </View>
           <Pressable
             accessibilityRole="button"
