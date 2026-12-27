@@ -5,9 +5,9 @@ const ICO = [0, 0, 1, 0, 1, 0, 16, 16];
 
 /** A stand-in for the network: answers each URL from the table, and records what was asked. */
 function makeNetwork(replies: Record<string, { status?: number; bytes?: number[] } | 'offline'>) {
-  const asked: { url: string; credentials?: string }[] = [];
+  const asked: { url: string; credentials?: string; headers?: Record<string, string> }[] = [];
   const fetcher = (async (url: string, options?: RequestInit) => {
-    asked.push({ url, credentials: options?.credentials });
+    asked.push({ url, credentials: options?.credentials, headers: options?.headers as Record<string, string> });
     const reply = replies[url];
     if (reply === 'offline') throw new TypeError('Network request failed');
     const status = reply?.status ?? (reply ? 200 : 404);
@@ -86,6 +86,14 @@ describe('fetchSiteIcon', () => {
       expect(request.url.startsWith('https://example.com/')).toBe(true);
       expect(request.credentials).toBe('omit');
     }
+  });
+
+  it('says which app is asking, because many sites refuse a request that does not', async () => {
+    const { fetcher, asked } = makeNetwork({});
+
+    await fetchSiteIcon('example.com', fetcher);
+
+    expect(asked[0].headers?.['User-Agent']).toContain('LocalVault');
   });
 
   it('gives nothing when offline', async () => {

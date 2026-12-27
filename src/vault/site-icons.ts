@@ -4,6 +4,8 @@ export type SiteIcon = { mime: 'image/png' | 'image/jpeg' | 'image/webp'; base64
 
 const MAX_BYTES = 200 * 1024;
 const TIMEOUT_MS = 6000;
+// Many sites refuse a request that does not say what is asking. This names the app and nothing about the person.
+const HEADERS = { 'User-Agent': 'Mozilla/5.0 (Linux; Android) LocalVault/1.0', Accept: 'image/png,image/jpeg,image/webp' };
 
 /** Where a site usually keeps a good icon, best first. Only ever on the site itself, over https. */
 export function getIconUrls(host: string): string[] {
@@ -42,7 +44,7 @@ async function fetchImage(url: string, fetcher: typeof fetch): Promise<SiteIcon 
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   try {
     // No cookies or other credentials go with the request.
-    const response = await fetcher(url, { credentials: 'omit', signal: abort.signal });
+    const response = await fetcher(url, { credentials: 'omit', headers: HEADERS, signal: abort.signal });
     if (!response.ok) return null;
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (bytes.length === 0 || bytes.length > MAX_BYTES) return null;
