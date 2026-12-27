@@ -1,0 +1,106 @@
+import { bytesToHex } from '@noble/hashes/utils.js';
+
+import { randomBytes } from '@/crypto/random';
+
+import type { Entry, EntryInput } from './entry';
+
+type SqlValue = string | number | null;
+
+/** The part of a SQLite connection this module needs. expo-sqlite's database satisfies it. */
+export type SqlDatabase = {
+  execAsync(sql: string): Promise<void>;
+  runAsync(sql: string, params: SqlValue[]): Promise<unknown>;
+  getAllAsync<T>(sql: string, params: SqlValue[]): Promise<T[]>;
+  getFirstAsync<T>(sql: string, params: SqlValue[]): Promise<T | null>;
+  withTransactionAsync(task: () => Promise<void>): Promise<void>;
+};
+
+const SCHEMA_VERSION = 1;
+
+const COLUMNS = `id, title, username, password, website, notes, category, color,
+  created_at AS createdAt, updated_at AS updatedAt`;
+
+/** Creates or upgrades the tables. Safe to run on every unlock. */
+export async function migrate(db: SqlDatabase): Promise<void> {
+  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version', []);
+  if ((row?.user_version ?? 0) >= SCHEMA_VERSION) return;
+
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS entries (
+      id TEXT PRIMARY KEY NOT NULL,
+      title TEXT NOT NULL,
+      username TEXT NOT NULL,
+      password TEXT NOT NULL,
+      website TEXT NOT NULL,
+      notes TEXT NOT NULL,
+      category TEXT NOT NULL,
+      color TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+    PRAGMA user_version = ${SCHEMA_VERSION};
+  `);
+}
+
+/** Every entry, alphabetical by title without regard to case. */
+export function listEntries(db: SqlDatabase): Promise<Entry[]> {
+  return db.getAllAsync<Entry>(`SELECT ${COLUMNS} FROM entries ORDER BY title COLLATE NOCASE, id`, []);
+}
+
+export function findEntry(db: SqlDatabase, id: string): Promise<Entry | null> {
+  return db.getFirstAsync<Entry>(`SELECT ${COLUMNS} FROM entries WHERE id = ?`, [id]);
+}
+
+function insertEntry(db: SqlDatabase, entry: Entry): Promise<unknown> {
+  return db.runAsync(
+    `INSERT INTO entries (id, title, username, password, website, notes, category, color, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      entry.id,
+      entry.title,
+      entry.username,
+      entry.password,
+      entry.website,
+      entry.notes,
+      entry.category,
+      entry.color,
+      entry.createdAt,
+      entry.updatedAt,
+    ],
+  );
+}
+
+export async function addEntry(db: SqlDatabase, input: EntryInput, now = Date.now()): Promise<Entry> {
+  const entry: Entry = { ...input, id: bytesToHex(randomBytes(16)), createdAt: now, updatedAt: now };
+  await insertEntry(db, entry);
+  return entry;
+}
+
+/** Replaces the fields of an existing entry. Returns null when the id is unknown. */
+export async function updateEntry(
+  db: SqlDatabase,
+  id: string,
+  input: EntryInput,
+  now = Date.now(),
+): Promise<Entry | null> {
+  await db.runAsync(
+    `UPDATE entries SET title = ?, username = ?, password = ?, website = ?, notes = ?, category = ?, color = ?,
+       updated_at = ? WHERE id = ?`,
+    [input.title, input.username, input.password, input.website, input.notes, input.category, input.color, now, id],
+  );
+  return findEntry(db, id);
+}
+
+export async function deleteEntry(db: SqlDatabase, id: string): Promise<void> {
+  await db.runAsync('DELETE FROM entries WHERE id = ?', [id]);
+}
+
+/** Swaps the whole vault for the given entries, all or nothing. Used when restoring a backup. */
+export function replaceAllEntries(db: SqlDatabase, entries: Entry[]): Promise<void> {
+  return db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM entries', []);
+    for (const entry of entries) {
+      await insertEntry(db, entry);
+    }
+  });
+}
