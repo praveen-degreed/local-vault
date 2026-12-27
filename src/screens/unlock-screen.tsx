@@ -1,10 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { ErrorText, PasswordField } from '@/components/fields';
-import { Icon } from '@/components/icon';
 import { PlainScreen } from '@/components/plain-screen';
 import { Brand } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -91,7 +90,7 @@ export function UnlockScreen() {
         </>
       }>
       <View style={styles.badge}>
-        <Icon name="lock" color={Brand.onBrand} size={30} />
+        <Image source={require('../../assets/images/brand-mark.png')} style={styles.mark} />
       </View>
       <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
         Vault locked
@@ -122,6 +121,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 40,
   },
+  mark: { width: 36, height: 36 },
   title: { fontSize: 28, lineHeight: 34, fontWeight: '600' },
   body: { fontSize: 16, lineHeight: 23 },
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },

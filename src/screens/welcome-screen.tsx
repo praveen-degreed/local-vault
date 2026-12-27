@@ -1,11 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
-import { Icon } from '@/components/icon';
 import { Brand, Colors, Spacing } from '@/constants/theme';
 import { useIsDark } from '@/hooks/use-theme';
 
@@ -18,7 +17,7 @@ export function WelcomeScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.content}>
         <View style={styles.badge}>
-          <Icon name="shield" color={Brand.onBrand} size={32} />
+          <Image source={require('../../assets/images/brand-mark.png')} style={styles.mark} />
         </View>
         <Text accessibilityRole="header" style={styles.headline}>
           Your keys.{'\n'}Your phone.{'\n'}Nobody else.
@@ -48,6 +47,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 48,
   },
+  mark: { width: 38, height: 38 },
   headline: { color: Brand.onBrand, fontSize: 40, lineHeight: 48, fontWeight: '600', marginTop: 24 },
   lead: { color: Brand.onBrandSoft, fontSize: 16, lineHeight: 23, marginTop: 14 },
   actions: { marginTop: 'auto', gap: Spacing.md },
