@@ -164,9 +164,24 @@ you to sign in again.
 ## CI
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every push and pull request: type check,
-lint and all tests. On the main branch it also builds the Android APK and keeps it for 14 days as a
-workflow artifact. That APK is signed with the development key, because the real signing key is not
-stored on GitHub.
+lint and all tests, in about a minute.
+
+The Android build is slow, so it runs only in two cases:
+
+- **A version tag.** Pushing a tag such as `v1.1.0` builds the APK as version 1.1.0 and attaches it to a
+  GitHub release with that name. The tag sets the version for that build only; `app.json` in the
+  repository is not changed.
+- **By hand.** Actions tab → CI → "Run workflow" builds the APK and keeps it for 14 days as a workflow
+  artifact.
+
+Either way the APK is signed with the development key, because the real signing key is not stored on
+GitHub. It cannot update an app installed from a build signed with your own key.
+
+For a build signed with your own key, set the version first, then build as described above:
+
+```bash
+node scripts/set-version.mjs 1.1.0
+```
 
 ## Licences of bundled material
 

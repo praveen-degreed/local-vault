@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [master, main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -35,10 +36,13 @@ jobs:
   android:
     name: Build Android app
     needs: checks
-    # Building takes a while, so it runs for the main branch and when started by hand, not for every pull request.
-    if: github.event_name != 'pull_request'
+    # The build is slow, so it runs only for a version tag (v1.2.0) or when started by hand
+    # from the Actions tab, not for ordinary pushes or pull requests.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,6 +55,13 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
+      # A tag v1.2.3 builds the app as version 1.2.3. Android only installs an update whose
+      # build number is higher, so that number is made from the version: 1.2.3 becomes 10203.
+      - name: Take the app version from the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG: ${{ github.ref_name }}
+        run: node scripts/set-version.mjs "$TAG"
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
       - name: Build the release APK (arm64)
@@ -64,3 +75,13 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 14
           if-no-files-found: error
+      - name: Attach the APK to a GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "LocalVault-$TAG-dev-signed.apk"
+          gh release create "$TAG" "LocalVault-$TAG-dev-signed.apk" \
+            --title "LocalVault $TAG" \
+            --notes "Built by CI and signed with the development key. It cannot update an app installed from a build signed with the owner's key."
