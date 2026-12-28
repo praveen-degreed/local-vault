@@ -43,11 +43,16 @@ export type EntryInput = {
   color: string;
 };
 
+/** A password that was replaced, and when. */
+export type PastPassword = { name: string; value: string; replacedAt: number };
+
 /** A saved entry. Times are milliseconds since 1970. */
 export type Entry = EntryInput & {
   id: string;
   /** A downloaded site icon as a data: address, or null. Only filled when the person turned site icons on. */
   icon: string | null;
+  /** Passwords this entry had before, newest first. */
+  history: PastPassword[];
   createdAt: number;
   updatedAt: number;
 };

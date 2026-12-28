@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 import { findBrandIcon } from './brand-icons';
 import { markDriveBackupPending } from './drive-pending';
-import { addEntry, deleteEntry, listEntries, replaceAllEntries, setEntryIcon, updateEntry } from './entries';
+import { addEntry, clearHistory, deleteEntry, listEntries, replaceAllEntries, setEntryIcon, updateEntry } from './entries';
 import type { Entry, EntryInput } from './entry';
 import { usePreferences } from './preferences';
 import { useVault } from './session';
@@ -20,6 +20,8 @@ type EntriesStore = {
   add(input: EntryInput): Promise<Entry>;
   update(id: string, input: EntryInput): Promise<void>;
   remove(id: string): Promise<void>;
+  /** Forgets the past passwords of an entry. */
+  clearHistory(id: string): Promise<void>;
   /** Swaps the whole vault for the given entries, all or nothing. */
   replaceAll(entries: Entry[]): Promise<void>;
   /** Downloads a site icon for every entry that has neither a built-in nor a downloaded one. */
@@ -120,6 +122,10 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
     async clearIcons() {
       const open = requireDb();
       for (const entry of entries) if (entry.icon != null) await setEntryIcon(open, entry.id, null);
+      await reload();
+    },
+    async clearHistory(id) {
+      await clearHistory(requireDb(), id);
       await reload();
     },
     async remove(id) {

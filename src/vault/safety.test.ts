@@ -13,6 +13,7 @@ function makeEntry(title: string, password: string, extras: ExtraField[] = []): 
     category: 'Home',
     color: '#B5341F',
     icon: null,
+    history: [],
     createdAt: 0,
     updatedAt: 0,
   };

@@ -16,9 +16,10 @@ export default function EntryScreen() {
   const theme = useTheme();
   const seconds = usePreferences().preferences.clipboardSeconds;
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { entries, remove } = useEntries();
+  const { entries, remove, clearHistory } = useEntries();
   /** Which password is readable. Showing one hides the others. */
   const [shownKey, setShownKey] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [notice, setNotice] = useState('');
 
   const entry = entries.find((candidate) => candidate.id === id);
@@ -53,6 +54,13 @@ export default function EntryScreen() {
           await remove(entryId);
         },
       },
+    ]);
+  }
+
+  function confirmClearHistory(entryId: string) {
+    Alert.alert('Delete the past passwords?', 'The current passwords stay. This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void clearHistory(entryId) },
     ]);
   }
 
@@ -122,6 +130,30 @@ export default function EntryScreen() {
       )}
       {field('Website', entry.website)}
       {field('Notes', entry.notes)}
+      {entry.history.length > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: historyOpen }}
+          onPress={() => setHistoryOpen(!historyOpen)}
+          style={styles.link}>
+          <Text style={[styles.linkText, { color: theme.accentText }]}>
+            {historyOpen ? 'Hide past passwords' : `Past passwords (${entry.history.length})`}
+          </Text>
+        </Pressable>
+      )}
+      {historyOpen &&
+        entry.history.map((past, index) =>
+          field(`${past.name} until ${new Date(past.replacedAt).toLocaleDateString()}`, past.value, {
+            secret: true,
+            copy: true,
+            key: `past-${index}`,
+          }),
+        )}
+      {historyOpen && entry.history.length > 0 && (
+        <Pressable accessibilityRole="button" onPress={() => confirmClearHistory(entry.id)} style={styles.link}>
+          <Text style={[styles.linkText, { color: theme.danger }]}>Delete past passwords</Text>
+        </Pressable>
+      )}
       <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: theme.success }]}>
         {notice}
       </Text>
@@ -146,5 +178,7 @@ const styles = StyleSheet.create({
   value: { fontSize: 16, lineHeight: 22, marginTop: 2 },
   mono: { fontFamily: Mono },
   iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  linkText: { fontSize: 15, fontWeight: '500' },
   notice: { fontSize: 14, minHeight: 20 },
 });

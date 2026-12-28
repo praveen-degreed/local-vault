@@ -1,4 +1,4 @@
-import { CATEGORIES, type Entry, type ExtraField } from './entry';
+import { CATEGORIES, type Entry, type ExtraField, type PastPassword } from './entry';
 
 /** Thrown when decrypted backup contents are not a list of entries this app understands. */
 export class UnreadableBackupError extends Error {
@@ -16,11 +16,11 @@ const ICON_PATTERN = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
 
 /**
  * The plain contents of a backup, before encryption.
- * Version 2 holds extra fields. An app that only knows version 1 would drop them without a word, so it
- * must refuse the file; a vault without extras still writes version 1, which every app version can read.
+ * Version 2 holds extra fields or past passwords. An app that only knows version 1 would drop them without a word, so it
+ * must refuse the file; a vault with neither still writes version 1, which every app version can read.
  */
 export function serializeBackup(entries: Entry[], now: number): string {
-  const version = entries.some((entry) => entry.extras.length > 0) ? 2 : 1;
+  const version = entries.some((entry) => entry.extras.length > 0 || entry.history.length > 0) ? 2 : 1;
   return JSON.stringify({ version, exportedAt: now, entries });
 }
 
@@ -31,6 +31,16 @@ function toExtras(value: unknown, position: number): ExtraField[] {
       throw new UnreadableBackupError(`entry ${position} has an unreadable extra field`);
     }
     return { name: item.name, value: item.value, secret: item.secret };
+  });
+}
+
+function toHistory(value: unknown, position: number): PastPassword[] {
+  if (!Array.isArray(value)) throw new UnreadableBackupError(`entry ${position} has an unreadable history`);
+  return value.map((item: Partial<PastPassword> | null) => {
+    if (typeof item?.name !== 'string' || typeof item.value !== 'string' || typeof item.replacedAt !== 'number') {
+      throw new UnreadableBackupError(`entry ${position} has an unreadable past password`);
+    }
+    return { name: item.name, value: item.value, replacedAt: item.replacedAt };
   });
 }
 
@@ -64,6 +74,7 @@ function toEntry(value: unknown, position: number): Entry {
     category: raw.category as Entry['category'],
     color: raw.color as string,
     icon,
+    history: toHistory(raw.history ?? [], position),
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };

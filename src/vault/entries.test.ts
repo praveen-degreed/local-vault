@@ -1,5 +1,6 @@
 import {
   addEntry,
+  clearHistory,
   deleteEntry,
   findEntry,
   listEntries,
@@ -79,7 +80,7 @@ describe('vault entries', () => {
     expect(await findEntry(db, saved.id)).toEqual({
       ...gmail,
       id: saved.id,
-      icon: null,
+      icon: null, history: [],
       createdAt: 1000,
       updatedAt: 1000,
     });
@@ -138,7 +139,7 @@ describe('vault entries', () => {
   it('replaces the whole vault on restore', async () => {
     const db = await openMigrated();
     await addEntry(db, gmail);
-    const restored: Entry[] = [{ ...gmail, title: 'Restored', id: 'r1', icon: null, createdAt: 5, updatedAt: 6 }];
+    const restored: Entry[] = [{ ...gmail, title: 'Restored', id: 'r1', icon: null, history: [], createdAt: 5, updatedAt: 6 }];
 
     await replaceAllEntries(db, restored);
 
@@ -148,7 +149,7 @@ describe('vault entries', () => {
   it('keeps the old vault when a restore fails part way', async () => {
     const db = await openMigrated();
     const kept = await addEntry(db, gmail);
-    const duplicate: Entry = { ...gmail, id: 'same', icon: null, createdAt: 1, updatedAt: 1 };
+    const duplicate: Entry = { ...gmail, id: 'same', icon: null, history: [], createdAt: 1, updatedAt: 1 };
 
     await expect(replaceAllEntries(db, [duplicate, duplicate])).rejects.toThrow();
 
@@ -254,7 +255,36 @@ describe('extra fields', () => {
 
     expect(await listEntries(db)).toEqual([
       { id: 'a1', title: 'Gmail', username: 'me', password: 'old one', extras: [], website: 'g.com', notes: 'note',
-        category: 'Social', color: '#B5341F', icon: null, createdAt: 1, updatedAt: 2 },
+        category: 'Social', color: '#B5341F', icon: null, history: [], createdAt: 1, updatedAt: 2 },
     ]);
+  });
+});
+
+describe('past passwords', () => {
+  it('start empty and gain the old password when it is changed', async () => {
+    const db = await openMigrated();
+    const added = await addEntry(db, gmail, 1);
+    expect(added.history).toEqual([]);
+
+    const changed = await updateEntry(db, added.id, { ...gmail, password: 'New-Hill-93?pw' }, 2);
+
+    expect(changed?.history).toEqual([{ name: 'Password', value: gmail.password, replacedAt: 2 }]);
+  });
+
+  it('do not grow when only the notes change', async () => {
+    const db = await openMigrated();
+    const { id } = await addEntry(db, gmail);
+
+    expect((await updateEntry(db, id, { ...gmail, notes: 'new' }))?.history).toEqual([]);
+  });
+
+  it('can be deleted, leaving the current password', async () => {
+    const db = await openMigrated();
+    const { id } = await addEntry(db, gmail);
+    await updateEntry(db, id, { ...gmail, password: 'New-Hill-93?pw' });
+
+    await clearHistory(db, id);
+
+    expect(await findEntry(db, id)).toMatchObject({ password: 'New-Hill-93?pw', history: [] });
   });
 });
