@@ -1,0 +1,52 @@
+# LocalVault privacy policy
+
+Last updated: 28 December 2026
+
+LocalVault is a password manager for Android. Your passwords are stored on your phone, encrypted. The
+people who make LocalVault run no server and never receive your passwords, your account details or any
+information about how you use the app.
+
+## What stays on your phone
+
+- Everything you save in the app: names, usernames, passwords, notes and past passwords. It is encrypted.
+- Your settings. If you connect Google Drive, this includes the email address of the connected account.
+
+Your master password is never stored. The app has no analytics, no advertising and no crash reporting.
+
+## When the app uses the internet
+
+Both of these are off until you turn them on.
+
+**Google Drive backup.** If you connect a Google account, the app saves one encrypted backup file to your
+own Google Drive and reads it back when you restore.
+
+- The app asks Google for access to its own hidden folder only (`drive.appdata`). It cannot see, change or
+  delete any other file in your Drive.
+- The file is encrypted on your phone before it is sent. Your master password is not sent.
+- Google tells the app the email address of your account. The app shows it on the backup screen, keeps it
+  on your phone and sends it nowhere else.
+- Google data is used only for this backup. It is not sold, shared, used for advertising or read by anyone.
+
+Google handles the file under [its own privacy policy](https://policies.google.com/privacy).
+
+**Website icons.** If you turn on "Download site icons", the app asks the website of an entry for its icon.
+That website can see the request and your internet address, as with any visit. Nothing from your vault is
+sent.
+
+## Backup files you export
+
+When you export a backup, you choose where the encrypted file goes. After that, it is in your care.
+
+## Deleting your data
+
+- **On your phone:** use Settings → Erase this vault, or uninstall the app.
+- **In Google Drive:** erasing the vault or disconnecting Drive leaves the backup in your Drive. To delete
+  it, open Google Drive on a computer, then Settings → Manage apps → LocalVault → Options → Delete hidden
+  app data. You can also remove the app's access at
+  [myaccount.google.com/connections](https://myaccount.google.com/connections).
+
+## Changes and questions
+
+Changes to this policy are published on this page, and its history is public. For questions, open an issue
+at [github.com/praveen-degreed/local-vault/issues](https://github.com/praveen-degreed/local-vault/issues).
+Please do not put passwords or other private details in an issue.
