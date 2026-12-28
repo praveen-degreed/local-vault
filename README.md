@@ -4,6 +4,8 @@ A personal password manager for Android. Passwords are stored encrypted on the p
 anywhere unless you turn on one of two optional features: an encrypted backup to your own Google Drive,
 and downloading a website's icon.
 
+See the [privacy policy](PRIVACY.md).
+
 Built with React Native and Expo (SDK 58), TypeScript. Android first; an iPhone build is planned.
 
 ## Screens
