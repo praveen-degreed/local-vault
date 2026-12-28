@@ -36,21 +36,27 @@ jobs:
   android:
     name: Build Android app
     needs: checks
+    outputs:
+      own_key: ${{ steps.key.outputs.own }}
     # The build is slow, so it runs only for a version tag (v1.2.0, 1.2.0 or 1.2) or when started by hand
     # from the Actions tab, not for ordinary pushes or pull requests.
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      # Checked first, so a missing key does not show up only after a half-hour build.
-      - name: Check that the signing key is set
+      # The original repository must release with the owner's key. A copy of it may have a key of its own;
+      # without one it still builds, signed with the shared development key. Checked before the slow build.
+      - name: Choose the signing key
+        id: key
         env:
-          READY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+          OWN_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+          ORIGINAL: ${{ github.repository == 'praveen-degreed/local-vault' }}
         run: |
-          if [ "$READY" != true ]; then
+          if [ "$OWN_KEY" != true ] && [ "$ORIGINAL" = true ]; then
             echo "::error::Add the secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD (see README, CI)."
             exit 1
           fi
+          echo "own=$OWN_KEY" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -94,11 +100,18 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: unsigned-build
-      - name: Sign with the owner's key
+      - name: Sign with the repository's own key
+        if: needs.android.outputs.own_key == 'true'
         env:
+          # The owner's public certificate fingerprint: an update signed with any other key would be refused.
+          EXPECTED_CERT_SHA256: ${{ github.repository == 'praveen-degreed/local-vault' && '6d5d8fd543ee36d81dc49ed74b8b1d20a63c2b8e1f45a199407fb6a35695dcde' || '' }}
+          ANDROID_KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS || 'localvault' }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: scripts/sign-apk.sh app-release.apk LocalVault.apk
+      - name: Keep the development signature
+        if: needs.android.outputs.own_key != 'true'
+        run: mv app-release.apk LocalVault.apk
       - uses: actions/upload-artifact@v4
         with:
           name: LocalVault-apk
@@ -110,11 +123,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
+          SUFFIX: ${{ needs.android.outputs.own_key != 'true' && '-dev-signed' || '' }}
         run: |
-          mv LocalVault.apk "LocalVault-$TAG.apk"
+          apk="LocalVault-$TAG$SUFFIX.apk"
+          mv LocalVault.apk "$apk"
           # A release made on GitHub already exists for this tag; one made by pushing a tag does not.
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "LocalVault-$TAG.apk" --clobber
+            gh release upload "$TAG" "$apk" --clobber
           else
-            gh release create "$TAG" "LocalVault-$TAG.apk" --title "LocalVault $TAG" --notes "Built and signed by CI."
+            gh release create "$TAG" "$apk" --title "LocalVault $TAG" --notes "Built and signed by CI."
           fi

@@ -196,9 +196,20 @@ base64 -i ~/.localvault-signing/localvault-release.jks | gh secret set ANDROID_K
 gh secret set ANDROID_KEYSTORE_PASSWORD --repo praveen-degreed/local-vault < ~/.localvault-signing/keystore-password.txt
 ```
 
-Without them the build stops at once. [scripts/sign-apk.sh](scripts/sign-apk.sh) also refuses to release an
-APK whose certificate is not the expected one. GitHub never shows a secret again, so keep a backup of the
-key. Anyone who can change this repository's workflows can sign with it.
+In this repository the build stops at once without them, and [scripts/sign-apk.sh](scripts/sign-apk.sh)
+refuses to release an APK whose certificate is not the owner's. GitHub never shows a secret again, so keep a
+backup of the key. Anyone who can change this repository's workflows can sign with it.
+
+### Building your own copy
+
+Anyone with the code can build the app, on their own machine as described above or on GitHub in a copy of
+this repository. No key is needed: the APK is then signed with the shared development key and its name ends
+in `-dev-signed`. To use your own key, add the same two secrets to your copy, and the variable
+`ANDROID_KEY_ALIAS` if the alias is not `localvault`.
+
+An app from your copy cannot update one from this repository, or the other way round, because the keys
+differ. Before giving your version to others, change `android.package` in `app.json` so both can be
+installed side by side. Google Drive backup needs your own Google project (see above).
 
 For a local build, set the version first, then build and sign as described above:
 
