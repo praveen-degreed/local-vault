@@ -26,6 +26,7 @@ Dark mode follows the phone's setting:
 | Area | Details |
 | --- | --- |
 | Vault | Add, edit, delete and search entries (name, username, password, website, notes, category). |
+| Past passwords | Changing a password keeps the old one: the last 5 of each, hidden until shown, and deletable. |
 | Several passwords | An entry can also hold named details (customer ID, account number, IFSC code) and hidden passwords (profile, transaction, PIN, or any other). |
 | Unlock | Fingerprint, an optional PIN, or the master password. Locks when you leave the app (at once, 1 or 5 minutes). |
 | Wrong tries | The 5th wrong password starts a 30 second wait that doubles each time, up to 1 hour. It survives a restart. |

@@ -13,6 +13,7 @@ function makeEntry(fields: Partial<Entry>): Entry {
     category: 'Home',
     color: '#B5341F',
     icon: null,
+    history: [],
     createdAt: 0,
     updatedAt: 0,
     ...fields,

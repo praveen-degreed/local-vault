@@ -14,6 +14,7 @@ jest.mock('@/crypto/scrypt', () => ({
 const gmail: Entry = {
   id: 'a1',
   icon: null,
+  history: [],
   title: 'Gmail',
   username: 'me@example.com',
   password: 'Sunny-Lake-48!rT',
@@ -123,6 +124,31 @@ describe('extra fields in a backup', () => {
     ['not saying whether they are secret', [{ name: 'PIN', value: '4829' }]],
   ])('are refused when they are %s', (_name, extras) => {
     expect(() => parseBackup(wrap([{ ...gmail, extras }]))).toThrow(UnreadableBackupError);
+  });
+});
+
+describe('past passwords in a backup', () => {
+  const changed: Entry = { ...gmail, history: [{ name: 'Password', value: 'older one', replacedAt: 1500 }] };
+
+  it('come back, and mark the file as version 2', () => {
+    const contents = serializeBackup([changed], 0);
+
+    expect(parseBackup(contents)).toEqual([changed]);
+    expect(JSON.parse(contents).version).toBe(2);
+  });
+
+  it('are empty for a backup made before they existed', () => {
+    const { history, ...old } = gmail;
+
+    expect(history).toEqual([]);
+    expect(parseBackup(wrap([old]))).toEqual([gmail]);
+  });
+
+  it.each([
+    ['not a list', 'older one'],
+    ['missing a date', [{ name: 'Password', value: 'older one' }]],
+  ])('are refused when they are %s', (_name, history) => {
+    expect(() => parseBackup(wrap([{ ...gmail, history }]))).toThrow(UnreadableBackupError);
   });
 });
 
