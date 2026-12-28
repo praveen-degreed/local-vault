@@ -39,23 +39,28 @@ export default function SafetyScreen() {
           Change these on the website or app first, then save the new password here.
         </Text>
       )}
-      {report.toFix.map(({ entry, problems }) => (
-        <Pressable
-          key={entry.id}
-          accessibilityRole="button"
-          accessibilityLabel={`${entry.title}: ${describeProblems(problems)}. Change password.`}
-          onPress={() => router.push({ pathname: '/entry/form', params: { id: entry.id } })}
-          style={[styles.row, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <EntryTile title={entry.title} website={entry.website} color={entry.color} icon={entry.icon} />
-          <View style={styles.grow}>
-            <Text numberOfLines={1} style={[styles.rowTitle, { color: theme.text }]}>
-              {entry.title}
-            </Text>
-            <Text style={[styles.rowSub, { color: theme.danger }]}>{describeProblems(problems)}</Text>
-          </View>
-          <Text style={[styles.fix, { color: theme.accentText }]}>Change</Text>
-        </Pressable>
-      ))}
+      {report.toFix.map(({ entry, problems, names }) => {
+        const problem = describeProblems(problems);
+        // An entry with several passwords says which ones to change.
+        const why = entry.extras.some((extra) => extra.secret) ? `${names.join(', ')}: ${problem.toLowerCase()}` : problem;
+        return (
+          <Pressable
+            key={entry.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${entry.title}: ${why}. Change password.`}
+            onPress={() => router.push({ pathname: '/entry/form', params: { id: entry.id } })}
+            style={[styles.row, { backgroundColor: theme.card, borderColor: theme.border }]}>
+            <EntryTile title={entry.title} website={entry.website} color={entry.color} icon={entry.icon} />
+            <View style={styles.grow}>
+              <Text numberOfLines={1} style={[styles.rowTitle, { color: theme.text }]}>
+                {entry.title}
+              </Text>
+              <Text style={[styles.rowSub, { color: theme.danger }]}>{why}</Text>
+            </View>
+            <Text style={[styles.fix, { color: theme.accentText }]}>Change</Text>
+          </Pressable>
+        );
+      })}
     </HeroScreen>
   );
 }

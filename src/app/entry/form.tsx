@@ -4,12 +4,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/buttons';
 import { Chip } from '@/components/chip';
+import { ExtraFields } from '@/components/extra-fields';
 import { ErrorText, PasswordField, StrengthMeter, TextField } from '@/components/fields';
 import { Icon } from '@/components/icon';
 import { PlainScreen } from '@/components/plain-screen';
 import { useTheme } from '@/hooks/use-theme';
 import { useEntries } from '@/vault/entries-context';
-import { CATEGORIES, TILE_COLORS, type EntryInput } from '@/vault/entry';
+import { CATEGORIES, TILE_COLORS, tidyExtras, type EntryInput } from '@/vault/entry';
 import { DEFAULT_GENERATOR, generatePassword } from '@/vault/generator';
 import { rateStrength } from '@/vault/strength';
 
@@ -17,6 +18,7 @@ const BLANK: EntryInput = {
   title: '',
   username: '',
   password: '',
+  extras: [],
   website: '',
   notes: '',
   category: 'Home',
@@ -39,7 +41,13 @@ export default function EntryFormScreen() {
   async function save() {
     setSaving(true);
     setError('');
-    const input = { ...form, title: form.title.trim(), username: form.username.trim(), website: form.website.trim() };
+    const input = {
+      ...form,
+      title: form.title.trim(),
+      username: form.username.trim(),
+      website: form.website.trim(),
+      extras: tidyExtras(form.extras),
+    };
     try {
       if (existing) await update(existing.id, input);
       else await add(input);
@@ -75,6 +83,7 @@ export default function EntryFormScreen() {
         <Icon name="refresh" color={theme.accentText} size={18} />
         <Text style={[styles.generateText, { color: theme.accentText }]}>Generate a strong password</Text>
       </Pressable>
+      <ExtraFields extras={form.extras} onChange={(extras) => set({ extras })} />
       <TextField
         label="Website (optional)"
         value={form.website}

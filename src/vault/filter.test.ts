@@ -7,6 +7,7 @@ function makeEntry(fields: Partial<Entry>): Entry {
     title: '',
     username: '',
     password: 'secret-value',
+    extras: [],
     website: '',
     notes: '',
     category: 'Home',

@@ -17,7 +17,8 @@ export default function EntryScreen() {
   const seconds = usePreferences().preferences.clipboardSeconds;
   const { id } = useLocalSearchParams<{ id: string }>();
   const { entries, remove } = useEntries();
-  const [shown, setShown] = useState(false);
+  /** Which password is readable. Showing one hides the others. */
+  const [shownKey, setShownKey] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
 
   const entry = entries.find((candidate) => candidate.id === id);
@@ -55,9 +56,12 @@ export default function EntryScreen() {
     ]);
   }
 
-  const field = (label: string, value: string, options: { secret?: boolean; copy?: boolean } = {}) =>
-    value === '' ? null : (
-      <View style={[styles.field, { backgroundColor: theme.card, borderColor: theme.border }]}>
+  const field = (label: string, value: string, options: { secret?: boolean; copy?: boolean; key?: string } = {}) => {
+    if (value === '') return null;
+    const key = options.key ?? label;
+    const shown = shownKey === key;
+    return (
+      <View key={key} style={[styles.field, { backgroundColor: theme.card, borderColor: theme.border }]}>
         <View style={styles.grow}>
           <Text style={[styles.label, { color: theme.textSecondary }]}>{label}</Text>
           <Text selectable={!options.secret} style={[styles.value, { color: theme.text }, options.secret && styles.mono]}>
@@ -67,8 +71,8 @@ export default function EntryScreen() {
         {options.secret && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={shown ? 'Hide password' : 'Show password'}
-            onPress={() => setShown(!shown)}
+            accessibilityLabel={`${shown ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
+            onPress={() => setShownKey(shown ? null : key)}
             style={styles.iconButton}>
             <Icon name="eye" color={theme.accentText} />
           </Pressable>
@@ -84,6 +88,7 @@ export default function EntryScreen() {
         )}
       </View>
     );
+  };
 
   return (
     <PlainScreen
@@ -112,6 +117,9 @@ export default function EntryScreen() {
       </View>
       {field('Username', entry.username, { copy: true })}
       {field('Password', entry.password, { secret: true, copy: true })}
+      {entry.extras.map((extra, index) =>
+        field(extra.name, extra.value, { secret: extra.secret, copy: true, key: `extra-${index}` }),
+      )}
       {field('Website', entry.website)}
       {field('Notes', entry.notes)}
       <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: theme.success }]}>

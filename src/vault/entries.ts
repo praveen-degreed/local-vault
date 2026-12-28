@@ -15,9 +15,14 @@ export type SqlDatabase = {
   withTransactionAsync(task: () => Promise<void>): Promise<void>;
 };
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
-const COLUMNS = `id, title, username, password, website, notes, category, color, icon,
+/** A row as stored: the extra fields are kept as JSON text. */
+type EntryRow = Omit<Entry, 'extras'> & { extras: string };
+
+const toEntry = (row: EntryRow): Entry => ({ ...row, extras: JSON.parse(row.extras) });
+
+const COLUMNS = `id, title, username, password, extras, website, notes, category, color, icon,
   created_at AS createdAt, updated_at AS updatedAt`;
 
 /** Creates or upgrades the tables. Safe to run on every unlock. */
@@ -44,28 +49,33 @@ export async function migrate(db: SqlDatabase): Promise<void> {
     `);
     // Version 2 added the downloaded site icon.
     if (version < 2) await db.execAsync('ALTER TABLE entries ADD COLUMN icon TEXT');
+    // Version 3 added extra fields.
+    if (version < 3) await db.execAsync("ALTER TABLE entries ADD COLUMN extras TEXT NOT NULL DEFAULT '[]'");
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
 }
 
 /** Every entry, alphabetical by title without regard to case. */
-export function listEntries(db: SqlDatabase): Promise<Entry[]> {
-  return db.getAllAsync<Entry>(`SELECT ${COLUMNS} FROM entries ORDER BY title COLLATE NOCASE, id`, []);
+export async function listEntries(db: SqlDatabase): Promise<Entry[]> {
+  const rows = await db.getAllAsync<EntryRow>(`SELECT ${COLUMNS} FROM entries ORDER BY title COLLATE NOCASE, id`, []);
+  return rows.map(toEntry);
 }
 
-export function findEntry(db: SqlDatabase, id: string): Promise<Entry | null> {
-  return db.getFirstAsync<Entry>(`SELECT ${COLUMNS} FROM entries WHERE id = ?`, [id]);
+export async function findEntry(db: SqlDatabase, id: string): Promise<Entry | null> {
+  const row = await db.getFirstAsync<EntryRow>(`SELECT ${COLUMNS} FROM entries WHERE id = ?`, [id]);
+  return row == null ? null : toEntry(row);
 }
 
 function insertEntry(db: SqlDatabase, entry: Entry): Promise<unknown> {
   return db.runAsync(
-    `INSERT INTO entries (id, title, username, password, website, notes, category, color, icon, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO entries (id, title, username, password, extras, website, notes, category, color, icon, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       entry.id,
       entry.title,
       entry.username,
       entry.password,
+      JSON.stringify(entry.extras),
       entry.website,
       entry.notes,
       entry.category,
@@ -94,12 +104,13 @@ export async function updateEntry(
   now = Date.now(),
 ): Promise<Entry | null> {
   await db.runAsync(
-    `UPDATE entries SET title = ?, username = ?, password = ?, website = ?, notes = ?, category = ?, color = ?,
+    `UPDATE entries SET title = ?, username = ?, password = ?, extras = ?, website = ?, notes = ?, category = ?, color = ?,
        icon = CASE WHEN website = ? THEN icon ELSE NULL END, updated_at = ? WHERE id = ?`,
     [
       input.title,
       input.username,
       input.password,
+      JSON.stringify(input.extras),
       input.website,
       input.notes,
       input.category,
