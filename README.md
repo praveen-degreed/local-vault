@@ -182,10 +182,25 @@ The Android build is slow, so it runs only in two cases:
 - **By hand.** Actions tab → CI → "Run workflow" builds the APK and keeps it for 14 days as a workflow
   artifact.
 
-Either way the APK is signed with the development key, because the real signing key is not stored on
-GitHub. It cannot update an app installed from a build signed with your own key.
+Either way the APK is signed with the owner's key, so it updates an app installed from an earlier release
+or from a local build signed with that key. Releases up to v0.3 used the shared development key and cannot
+be updated this way.
 
-For a build signed with your own key, set the version first, then build as described above:
+The key comes from two repository secrets, set once by the owner:
+
+```bash
+base64 -i ~/.localvault-signing/localvault-release.jks | gh secret set ANDROID_KEYSTORE_BASE64 --repo praveen-degreed/local-vault
+```
+
+```bash
+gh secret set ANDROID_KEYSTORE_PASSWORD --repo praveen-degreed/local-vault < ~/.localvault-signing/keystore-password.txt
+```
+
+Without them the build stops at once. [scripts/sign-apk.sh](scripts/sign-apk.sh) also refuses to release an
+APK whose certificate is not the expected one. GitHub never shows a secret again, so keep a backup of the
+key. Anyone who can change this repository's workflows can sign with it.
+
+For a local build, set the version first, then build and sign as described above:
 
 ```bash
 node scripts/set-version.mjs 1.1.0
