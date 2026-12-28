@@ -182,10 +182,36 @@ The Android build is slow, so it runs only in two cases:
 - **By hand.** Actions tab → CI → "Run workflow" builds the APK and keeps it for 14 days as a workflow
   artifact.
 
-Either way the APK is signed with the development key, because the real signing key is not stored on
-GitHub. It cannot update an app installed from a build signed with your own key.
+Either way the APK is signed with the owner's key, so it updates an app installed from an earlier release
+or from a local build signed with that key. Releases up to v0.3 used the shared development key and cannot
+be updated this way.
 
-For a build signed with your own key, set the version first, then build as described above:
+The key comes from two repository secrets, set once by the owner:
+
+```bash
+base64 -i ~/.localvault-signing/localvault-release.jks | gh secret set ANDROID_KEYSTORE_BASE64 --repo praveen-degreed/local-vault
+```
+
+```bash
+gh secret set ANDROID_KEYSTORE_PASSWORD --repo praveen-degreed/local-vault < ~/.localvault-signing/keystore-password.txt
+```
+
+In this repository the build stops at once without them, and [scripts/sign-apk.sh](scripts/sign-apk.sh)
+refuses to release an APK whose certificate is not the owner's. GitHub never shows a secret again, so keep a
+backup of the key. Anyone who can change this repository's workflows can sign with it.
+
+### Building your own copy
+
+Anyone with the code can build the app, on their own machine as described above or on GitHub in a copy of
+this repository. No key is needed: the APK is then signed with the shared development key and its name ends
+in `-dev-signed`. To use your own key, add the same two secrets to your copy, and the variable
+`ANDROID_KEY_ALIAS` if the alias is not `localvault`.
+
+An app from your copy cannot update one from this repository, or the other way round, because the keys
+differ. Before giving your version to others, change `android.package` in `app.json` so both can be
+installed side by side. Google Drive backup needs your own Google project (see above).
+
+For a local build, set the version first, then build and sign as described above:
 
 ```bash
 node scripts/set-version.mjs 1.1.0
