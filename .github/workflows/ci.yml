@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches: [master, main]
-    tags: ['v*']
+    tags: ['v[0-9]*', '[0-9]*']
   pull_request:
   workflow_dispatch:
 
@@ -36,9 +36,9 @@ jobs:
   android:
     name: Build Android app
     needs: checks
-    # The build is slow, so it runs only for a version tag (v1.2.0) or when started by hand
+    # The build is slow, so it runs only for a version tag (v1.2.0, 1.2.0 or 1.2) or when started by hand
     # from the Actions tab, not for ordinary pushes or pull requests.
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -58,7 +58,7 @@ jobs:
       # A tag v1.2.3 builds the app as version 1.2.3. Android only installs an update whose
       # build number is higher, so that number is made from the version: 1.2.3 becomes 10203.
       - name: Take the app version from the tag
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           TAG: ${{ github.ref_name }}
         run: node scripts/set-version.mjs "$TAG"
@@ -76,12 +76,17 @@ jobs:
           retention-days: 14
           if-no-files-found: error
       - name: Attach the APK to a GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk "LocalVault-$TAG-dev-signed.apk"
-          gh release create "$TAG" "LocalVault-$TAG-dev-signed.apk" \
-            --title "LocalVault $TAG" \
-            --notes "Built by CI and signed with the development key. It cannot update an app installed from a build signed with the owner's key."
+          # A release made on GitHub already exists for this tag; one made by pushing a tag does not.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "LocalVault-$TAG-dev-signed.apk" --clobber
+          else
+            gh release create "$TAG" "LocalVault-$TAG-dev-signed.apk" \
+              --title "LocalVault $TAG" \
+              --notes "Built by CI and signed with the development key. It cannot update an app installed from a build signed with the owner's key."
+          fi

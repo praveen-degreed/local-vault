@@ -173,7 +173,8 @@ lint and all tests, in about a minute.
 
 The Android build is slow, so it runs only in two cases:
 
-- **A version tag.** Pushing a tag such as `v1.1.0` builds the APK as version 1.1.0 and attaches it to a
+- **A version tag or a GitHub release.** A tag such as `v1.1.0`, `1.1.0` or `1.1`, pushed or made by
+  publishing a release on GitHub, builds the APK as version 1.1.0 and attaches it to a
   GitHub release with that name. The tag sets the version for that build only; `app.json` in the
   repository is not changed.
 - **By hand.** Actions tab → CI → "Run workflow" builds the APK and keeps it for 14 days as a workflow
