@@ -1,12 +1,13 @@
-import type { Entry } from './entry';
+import type { Entry, ExtraField } from './entry';
 import { assessVault, describeProblems } from './safety';
 
-function makeEntry(title: string, password: string): Entry {
+function makeEntry(title: string, password: string, extras: ExtraField[] = []): Entry {
   return {
     id: title,
     title,
     username: '',
     password,
+    extras,
     website: '',
     notes: '',
     category: 'Home',
@@ -78,10 +79,45 @@ describe('assessVault', () => {
   });
 });
 
+describe('extra passwords in the safety score', () => {
+  it('flags a weak one and says which it is', () => {
+    const [item] = assessVault([makeEntry('Bank', STRONG_A, [{ name: 'Profile password', value: 'hdfc1234', secret: true }])]).toFix;
+
+    expect(item.problems).toEqual(['weak']);
+    expect(item.names).toEqual(['Profile password']);
+  });
+
+  it('flags one that repeats the main password of the same entry', () => {
+    const [item] = assessVault([makeEntry('Bank', STRONG_A, [{ name: 'Transaction password', value: STRONG_A, secret: true }])]).toFix;
+
+    expect(item.problems).toEqual(['reused']);
+    expect(item.names).toEqual(['Password', 'Transaction password']);
+  });
+
+  it('does not flag a PIN, even when two banks use the same one', () => {
+    const pin = [{ name: 'PIN', value: '4829', secret: true }];
+
+    expect(assessVault([makeEntry('A', STRONG_A, pin), makeEntry('B', STRONG_B, pin)])).toEqual({
+      score: 100,
+      toFix: [],
+    });
+  });
+
+  it('does not judge details that are not secret', () => {
+    const detail = [{ name: 'Customer ID', value: 'admin123', secret: false }];
+
+    expect(assessVault([makeEntry('A', STRONG_A, detail), makeEntry('B', STRONG_B, detail)]).toFix).toEqual([]);
+  });
+
+  it('still flags a main password made only of digits', () => {
+    expect(assessVault([makeEntry('Bank', '482915')]).toFix).toHaveLength(1);
+  });
+});
+
 describe('describeProblems', () => {
   it('says why in plain words', () => {
     expect(describeProblems(['weak'])).toBe('Easy to guess');
-    expect(describeProblems(['reused'])).toBe('Used for another entry too');
-    expect(describeProblems(['weak', 'reused'])).toBe('Easy to guess and used elsewhere');
+    expect(describeProblems(['reused'])).toBe('Used more than once');
+    expect(describeProblems(['weak', 'reused'])).toBe('Easy to guess and used more than once');
   });
 });

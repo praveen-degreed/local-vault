@@ -3,11 +3,40 @@ export type Category = (typeof CATEGORIES)[number];
 
 export const TILE_COLORS = ['#B5341F', '#1F6FBF', '#B53A6A', '#8A4BB8', '#177A5B', '#9A5B0C'] as const;
 
+/**
+ * Something more an account needs than one username and password. Banks have many: a customer ID and an
+ * account number (readable), a profile and a transaction password (`secret`, hidden until shown).
+ */
+export type ExtraField = { name: string; value: string; secret: boolean };
+
+/** Fields offered when adding one. Any other name can be typed. */
+export const EXTRA_FIELD_CHOICES: readonly Omit<ExtraField, 'value'>[] = [
+  { name: 'Customer ID', secret: false },
+  { name: 'Account number', secret: false },
+  { name: 'IFSC code', secret: false },
+  { name: 'Profile password', secret: true },
+  { name: 'Transaction password', secret: true },
+  { name: 'PIN', secret: true },
+];
+
+/** Drops extras left without a value and gives unnamed ones a name. */
+export function tidyExtras(extras: ExtraField[]): ExtraField[] {
+  return extras
+    .filter((extra) => extra.value.trim() !== '')
+    .map(({ name, value, secret }) => ({
+      name: name.trim() || (secret ? 'Other password' : 'Other detail'),
+      // A space can be part of a password, but in a number it is a slip that would be copied along.
+      value: secret ? value : value.trim(),
+      secret,
+    }));
+}
+
 /** What the person fills in. */
 export type EntryInput = {
   title: string;
   username: string;
   password: string;
+  extras: ExtraField[];
   website: string;
   notes: string;
   category: Category;

@@ -1,4 +1,4 @@
-import { CATEGORIES, type Entry } from './entry';
+import { CATEGORIES, type Entry, type ExtraField } from './entry';
 
 /** Thrown when decrypted backup contents are not a list of entries this app understands. */
 export class UnreadableBackupError extends Error {
@@ -14,9 +14,24 @@ const TEXT_FIELDS = ['id', 'title', 'username', 'password', 'website', 'notes', 
 const MAX_ICON_LENGTH = 300_000;
 const ICON_PATTERN = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
 
-/** The plain contents of a backup, before encryption. */
+/**
+ * The plain contents of a backup, before encryption.
+ * Version 2 holds extra fields. An app that only knows version 1 would drop them without a word, so it
+ * must refuse the file; a vault without extras still writes version 1, which every app version can read.
+ */
 export function serializeBackup(entries: Entry[], now: number): string {
-  return JSON.stringify({ version: 1, exportedAt: now, entries });
+  const version = entries.some((entry) => entry.extras.length > 0) ? 2 : 1;
+  return JSON.stringify({ version, exportedAt: now, entries });
+}
+
+function toExtras(value: unknown, position: number): ExtraField[] {
+  if (!Array.isArray(value)) throw new UnreadableBackupError(`entry ${position} has unreadable extra fields`);
+  return value.map((item: Partial<ExtraField> | null) => {
+    if (typeof item?.name !== 'string' || typeof item.value !== 'string' || typeof item.secret !== 'boolean') {
+      throw new UnreadableBackupError(`entry ${position} has an unreadable extra field`);
+    }
+    return { name: item.name, value: item.value, secret: item.secret };
+  });
 }
 
 function toEntry(value: unknown, position: number): Entry {
@@ -42,6 +57,8 @@ function toEntry(value: unknown, position: number): Entry {
     title: raw.title as string,
     username: raw.username as string,
     password: raw.password as string,
+    // Missing in backups made before extra fields existed.
+    extras: toExtras(raw.extras ?? [], position),
     website: raw.website as string,
     notes: raw.notes as string,
     category: raw.category as Entry['category'],
@@ -62,7 +79,7 @@ export function parseBackup(contents: string): Entry[] {
   }
   const backup = parsed as { version?: unknown; entries?: unknown };
   if (typeof backup !== 'object' || backup === null) throw new UnreadableBackupError('it is not valid');
-  if (backup.version !== 1) throw new UnreadableBackupError('it was made by a newer version of the app');
+  if (backup.version !== 1 && backup.version !== 2) throw new UnreadableBackupError('it was made by a newer version of the app');
   if (!Array.isArray(backup.entries)) throw new UnreadableBackupError('it has no entries');
 
   const entries = backup.entries.map((entry, index) => toEntry(entry, index + 1));

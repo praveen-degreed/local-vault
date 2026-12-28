@@ -44,6 +44,7 @@ const gmail: EntryInput = {
   title: 'Gmail',
   username: 'me@example.com',
   password: 'Sunny-Lake-48!rT',
+  extras: [],
   website: 'mail.google.com',
   notes: 'Recovery phone ends 42',
   category: 'Social',
@@ -205,5 +206,55 @@ describe('vault entries', () => {
       await setEntryIcon(db, 'old1', ICON);
       expect((await findEntry(db, 'old1'))?.icon).toBe(ICON);
     });
+  });
+});
+
+describe('extra fields', () => {
+  const extras = [
+    { name: 'Customer ID', value: '0012345678', secret: false },
+    { name: 'Profile password', value: 'River-Stone-77!kd', secret: true },
+    { name: 'Transaction password', value: `it's "quoted" ✓`, secret: true },
+  ];
+
+  it('are saved and read back in order', async () => {
+    const db = await openMigrated();
+    const added = await addEntry(db, { ...gmail, extras });
+
+    expect((await listEntries(db))[0].extras).toEqual(extras);
+    expect((await findEntry(db, added.id))?.extras).toEqual(extras);
+  });
+
+  it('can be changed and removed', async () => {
+    const db = await openMigrated();
+    const { id } = await addEntry(db, { ...gmail, extras });
+
+    expect((await updateEntry(db, id, { ...gmail, extras: [extras[1]] }))?.extras).toEqual([extras[1]]);
+    expect((await updateEntry(db, id, gmail))?.extras).toEqual([]);
+  });
+
+  it('are kept when a backup is restored', async () => {
+    const db = await openMigrated();
+    const entry = await addEntry(db, { ...gmail, extras });
+
+    await replaceAllEntries(db, [entry]);
+
+    expect(await listEntries(db)).toEqual([entry]);
+  });
+
+  it('start empty on entries saved by the previous app version, which are otherwise untouched', async () => {
+    const db = openMemoryDatabase();
+    await db.execAsync(`
+      CREATE TABLE entries (id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL, username TEXT NOT NULL,
+        password TEXT NOT NULL, website TEXT NOT NULL, notes TEXT NOT NULL, category TEXT NOT NULL,
+        color TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, icon TEXT);
+      INSERT INTO entries VALUES ('a1', 'Gmail', 'me', 'old one', 'g.com', 'note', 'Social', '#B5341F', 1, 2, NULL);
+      PRAGMA user_version = 2;`);
+
+    await migrate(db);
+
+    expect(await listEntries(db)).toEqual([
+      { id: 'a1', title: 'Gmail', username: 'me', password: 'old one', extras: [], website: 'g.com', notes: 'note',
+        category: 'Social', color: '#B5341F', icon: null, createdAt: 1, updatedAt: 2 },
+    ]);
   });
 });

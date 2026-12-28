@@ -17,6 +17,7 @@ const gmail: Entry = {
   title: 'Gmail',
   username: 'me@example.com',
   password: 'Sunny-Lake-48!rT',
+  extras: [],
   website: 'mail.google.com',
   notes: 'naïve café ✓',
   category: 'Social',
@@ -49,7 +50,7 @@ describe('backup contents', () => {
 
   it.each([
     ['text that is not a backup', 'hello'],
-    ['a newer version', JSON.stringify({ version: 2, entries: [] })],
+    ['a newer version', JSON.stringify({ version: 3, entries: [] })],
     ['no entry list', JSON.stringify({ version: 1 })],
     ['an entry without a password', wrap([{ ...gmail, password: undefined }])],
     ['an entry with an unknown category', wrap([{ ...gmail, category: 'Games' }])],
@@ -84,6 +85,44 @@ describe('icons in a backup', () => {
     ['far too large', `data:image/png;base64,${'A'.repeat(300_001)}`],
   ])('refuse an icon that is %s', (_name, icon) => {
     expect(() => parseBackup(wrap([{ ...gmail, icon }]))).toThrow(UnreadableBackupError);
+  });
+});
+
+describe('extra fields in a backup', () => {
+  const withExtras: Entry = {
+    ...bank,
+    extras: [
+      { name: 'Profile password', value: 'River-Stone-77!kd', secret: true },
+      { name: 'PIN', value: '4829', secret: true },
+      { name: 'Customer ID', value: '0012345678', secret: false },
+    ],
+  };
+
+  it('come back with their entry, in order', () => {
+    expect(parseBackup(serializeBackup([gmail, withExtras], 0))).toEqual([gmail, withExtras]);
+  });
+
+  it('mark the file as version 2, so an older app refuses it instead of losing them', () => {
+    expect(JSON.parse(serializeBackup([gmail, withExtras], 0)).version).toBe(2);
+    expect(JSON.parse(serializeBackup([gmail], 0)).version).toBe(1);
+  });
+
+  it('are empty for a backup made before they existed', () => {
+    const { extras, ...old } = gmail;
+
+    expect(extras).toEqual([]);
+    expect(parseBackup(wrap([old]))).toEqual([gmail]);
+  });
+
+  it.each([
+    ['not a list', 'secret'],
+    ['a list of text', ['secret']],
+    ['a list with nothing in it', [null]],
+    ['missing a value', [{ name: 'PIN', secret: true }]],
+    ['missing a name', [{ value: '4829', secret: true }]],
+    ['not saying whether they are secret', [{ name: 'PIN', value: '4829' }]],
+  ])('are refused when they are %s', (_name, extras) => {
+    expect(() => parseBackup(wrap([{ ...gmail, extras }]))).toThrow(UnreadableBackupError);
   });
 });
 
