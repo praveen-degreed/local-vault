@@ -26,7 +26,9 @@ export class WrongVaultKeyError extends Error {
  * Refuses to continue when the build lacks SQLCipher, because SQLite would then silently ignore the key.
  */
 export async function openVaultDatabase(vaultKey: Uint8Array): Promise<SQLite.SQLiteDatabase> {
-  const db = await SQLite.openDatabaseAsync(DATABASE_NAME);
+  // The autofill screen opens the vault on its own, maybe while the app still has it open. A shared connection
+  // would be handed over already unlocked, so each opening gets its own.
+  const db = await SQLite.openDatabaseAsync(DATABASE_NAME, { useNewConnection: true });
   try {
     const cipher = await db.getFirstAsync<{ cipher_version: string }>('PRAGMA cipher_version');
     if (cipher == null) throw new EncryptionUnavailableError();

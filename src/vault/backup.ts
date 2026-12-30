@@ -1,4 +1,4 @@
-import { CATEGORIES, type Entry, type ExtraField, type PastPassword } from './entry';
+import { CATEGORIES, type AppLink, type Entry, type ExtraField, type PastPassword } from './entry';
 
 /** Thrown when decrypted backup contents are not a list of entries this app understands. */
 export class UnreadableBackupError extends Error {
@@ -44,6 +44,16 @@ function toHistory(value: unknown, position: number): PastPassword[] {
   });
 }
 
+function toApps(value: unknown, position: number): AppLink[] {
+  if (!Array.isArray(value)) throw new UnreadableBackupError(`entry ${position} has unreadable apps`);
+  return value.map((item: Partial<AppLink> | null) => {
+    if (typeof item?.packageName !== 'string' || typeof item.signer !== 'string' || typeof item.name !== 'string') {
+      throw new UnreadableBackupError(`entry ${position} has an unreadable app`);
+    }
+    return { packageName: item.packageName, signer: item.signer, name: item.name };
+  });
+}
+
 function toEntry(value: unknown, position: number): Entry {
   if (typeof value !== 'object' || value === null) throw new UnreadableBackupError(`entry ${position} is not an entry`);
   const raw = value as Record<string, unknown>;
@@ -75,6 +85,8 @@ function toEntry(value: unknown, position: number): Entry {
     color: raw.color as string,
     icon,
     history: toHistory(raw.history ?? [], position),
+    // Missing in backups made before autofill. An older app that drops them only asks for the app again.
+    apps: toApps(raw.apps ?? [], position),
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };

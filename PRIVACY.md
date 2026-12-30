@@ -13,6 +13,16 @@ information about how you use the app.
 
 Your master password is never stored. The app has no analytics, no advertising and no crash reporting.
 
+## Autofill
+
+If you choose LocalVault as your phone's autofill service, Android shows it the layout of each screen with
+text boxes, including the address of a web page. LocalVault uses this on your phone, to find login boxes, and
+does not store or send it. When you connect a login to an app or a website, that app's name or the address is
+saved in your encrypted vault.
+
+LocalVault can see which apps are installed, because it checks the signature of the app that asks for a login.
+It does not make or send a list of them.
+
 ## When the app uses the internet
 
 All of these are off until you turn them on or ask for them.

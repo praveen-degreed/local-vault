@@ -6,6 +6,7 @@ import {
   listEntries,
   migrate,
   replaceAllEntries,
+  setEntryApps,
   setEntryIcon,
   updateEntry,
 } from './entries';
@@ -80,7 +81,7 @@ describe('vault entries', () => {
     expect(await findEntry(db, saved.id)).toEqual({
       ...gmail,
       id: saved.id,
-      icon: null, history: [],
+      icon: null, history: [], apps: [],
       createdAt: 1000,
       updatedAt: 1000,
     });
@@ -139,7 +140,7 @@ describe('vault entries', () => {
   it('replaces the whole vault on restore', async () => {
     const db = await openMigrated();
     await addEntry(db, gmail);
-    const restored: Entry[] = [{ ...gmail, title: 'Restored', id: 'r1', icon: null, history: [], createdAt: 5, updatedAt: 6 }];
+    const restored: Entry[] = [{ ...gmail, title: 'Restored', id: 'r1', icon: null, history: [], apps: [], createdAt: 5, updatedAt: 6 }];
 
     await replaceAllEntries(db, restored);
 
@@ -149,7 +150,7 @@ describe('vault entries', () => {
   it('keeps the old vault when a restore fails part way', async () => {
     const db = await openMigrated();
     const kept = await addEntry(db, gmail);
-    const duplicate: Entry = { ...gmail, id: 'same', icon: null, history: [], createdAt: 1, updatedAt: 1 };
+    const duplicate: Entry = { ...gmail, id: 'same', icon: null, history: [], apps: [], createdAt: 1, updatedAt: 1 };
 
     await expect(replaceAllEntries(db, [duplicate, duplicate])).rejects.toThrow();
 
@@ -255,7 +256,7 @@ describe('extra fields', () => {
 
     expect(await listEntries(db)).toEqual([
       { id: 'a1', title: 'Gmail', username: 'me', password: 'old one', extras: [], website: 'g.com', notes: 'note',
-        category: 'Social', color: '#B5341F', icon: null, history: [], createdAt: 1, updatedAt: 2 },
+        category: 'Social', color: '#B5341F', icon: null, history: [], apps: [], createdAt: 1, updatedAt: 2 },
     ]);
   });
 });
@@ -287,4 +288,16 @@ describe('past passwords', () => {
 
     expect(await findEntry(db, id)).toMatchObject({ password: 'New-Hill-93?pw', history: [] });
   });
+});
+
+it('remembers linked apps, and an edit or a restore keeps them', async () => {
+  const db = await openMigrated();
+  const app = { packageName: 'com.google.android.gm', signer: 'AB12', name: 'Gmail' };
+  const { id } = await addEntry(db, gmail);
+  await setEntryApps(db, id, [app]);
+  await updateEntry(db, id, { ...gmail, title: 'Mail' });
+  expect((await findEntry(db, id))?.apps).toEqual([app]);
+
+  await replaceAllEntries(db, await listEntries(db));
+  expect((await findEntry(db, id))?.apps).toEqual([app]);
 });

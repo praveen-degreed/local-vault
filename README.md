@@ -52,12 +52,30 @@ Dark mode follows the phone's setting:
 | Generator | Random passwords, 8 to 40 characters, without look-alike characters. |
 | Safety score | Flags weak and reused passwords and gives a score out of 100. |
 | Protections | Screenshots blocked, clipboard cleared after 15, 30 or 60 seconds, app hidden in the recent-apps list. |
+| Autofill | Fills your login into Chrome and other apps, after you unlock. See [Autofill](#autofill). |
 | Backup file | Export one encrypted file to a folder you choose; restore it on any phone with the master password. |
 | Google Drive | Optional. The same encrypted backup, saved by itself after every change to a hidden app folder. |
 | Icons | 86 built-in brand icons. Optionally, the icon of an entry's own website (off by default). |
 | Updates | Finds new versions on GitHub and installs them, after you confirm. Automatic checks are off by default. |
 
-Not included: autofill into other apps, one-time codes, iPhone build.
+Not included: saving new logins from other apps, one-time codes, iPhone build.
+
+## Autofill
+
+Needs Android 8 or newer. Turn it on in Settings → Autofill → "Fill in logins" and choose LocalVault. For
+Chrome (version 135 or newer), also tap "Fill in logins in Chrome", choose "Autofill using another service" and
+let Chrome restart. Then tap a login box and "Fill in with LocalVault".
+
+- **Always locked first.** Android gets one line, "Fill in with LocalVault", and nothing from the vault. The
+  login is handed over only after you unlock.
+- **Websites.** A login is offered only on the site saved in the entry (netflix.com also covers login.netflix.com), using the
+  [Public Suffix List](https://publicsuffix.org). A look-alike address gets nothing. An entry without a website
+  can be connected to the page you are on.
+- **Browsers.** The address is believed only when it comes from a known browser with the right signature:
+  Chrome, Firefox, Edge, Brave, Samsung Internet, Opera, Vivaldi and DuckDuckGo. Chrome is the only one tested.
+- **Apps.** The first time, you choose the entry. LocalVault remembers the app together with its signature, so a
+  copy with the same name gets nothing. Remove the link on the entry's page.
+- **Not offered** on a web page shown inside another app, in a number-only PIN box, or on a form to create an account.
 
 ## How the data is protected
 
@@ -95,11 +113,14 @@ With all of them off, the app makes no network requests unless you tap "Check fo
 ## Project layout
 
 ```
+index.js          starts the app and the separate autofill screen
 src/app/          screens (Expo Router): setup, unlock, tabs, entry, backup, restore
 src/screens/      welcome and unlock screens
 src/components/   buttons, fields, tiles, screen frames
+src/autofill/     which login belongs where, the autofill screen and its settings
 src/crypto/       key derivation, AES-GCM sealing, envelopes, recovery code
 src/vault/        database, entries, session, settings, generator, safety score, backup, Drive, icons
+modules/autofill/ the Android autofill service (Kotlin)
 scripts/          build-brand-icons.mjs (regenerates the built-in icon data)
 design/           plan, clickable prototypes, screenshots
 ```

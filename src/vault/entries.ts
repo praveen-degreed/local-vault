@@ -2,7 +2,7 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 
 import { randomBytes } from '@/crypto/random';
 
-import type { Entry, EntryInput } from './entry';
+import type { AppLink, Entry, EntryInput } from './entry';
 import { recordChanges } from './history';
 
 type SqlValue = string | number | null;
@@ -16,18 +16,19 @@ export type SqlDatabase = {
   withTransactionAsync(task: () => Promise<void>): Promise<void>;
 };
 
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
-/** A row as stored: the extra fields and the history are kept as JSON text. */
-type EntryRow = Omit<Entry, 'extras' | 'history'> & { extras: string; history: string };
+/** A row as stored: the extra fields, the history and the linked apps are kept as JSON text. */
+type EntryRow = Omit<Entry, 'extras' | 'history' | 'apps'> & { extras: string; history: string; apps: string };
 
 const toEntry = (row: EntryRow): Entry => ({
   ...row,
   extras: JSON.parse(row.extras),
   history: JSON.parse(row.history),
+  apps: JSON.parse(row.apps),
 });
 
-const COLUMNS = `id, title, username, password, extras, website, notes, category, color, icon, history,
+const COLUMNS = `id, title, username, password, extras, website, notes, category, color, icon, history, apps,
   created_at AS createdAt, updated_at AS updatedAt`;
 
 /** Creates or upgrades the tables. Safe to run on every unlock. */
@@ -58,6 +59,8 @@ export async function migrate(db: SqlDatabase): Promise<void> {
     if (version < 3) await db.execAsync("ALTER TABLE entries ADD COLUMN extras TEXT NOT NULL DEFAULT '[]'");
     // Version 4 added past passwords.
     if (version < 4) await db.execAsync("ALTER TABLE entries ADD COLUMN history TEXT NOT NULL DEFAULT '[]'");
+    // Version 5 added the apps an entry is filled into.
+    if (version < 5) await db.execAsync("ALTER TABLE entries ADD COLUMN apps TEXT NOT NULL DEFAULT '[]'");
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
 }
@@ -75,9 +78,9 @@ export async function findEntry(db: SqlDatabase, id: string): Promise<Entry | nu
 
 function insertEntry(db: SqlDatabase, entry: Entry): Promise<unknown> {
   return db.runAsync(
-    `INSERT INTO entries (id, title, username, password, extras, website, notes, category, color, icon, history,
+    `INSERT INTO entries (id, title, username, password, extras, website, notes, category, color, icon, history, apps,
        created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       entry.id,
       entry.title,
@@ -90,6 +93,7 @@ function insertEntry(db: SqlDatabase, entry: Entry): Promise<unknown> {
       entry.color,
       entry.icon,
       JSON.stringify(entry.history),
+      JSON.stringify(entry.apps),
       entry.createdAt,
       entry.updatedAt,
     ],
@@ -97,7 +101,7 @@ function insertEntry(db: SqlDatabase, entry: Entry): Promise<unknown> {
 }
 
 export async function addEntry(db: SqlDatabase, input: EntryInput, now = Date.now()): Promise<Entry> {
-  const entry: Entry = { ...input, id: bytesToHex(randomBytes(16)), icon: null, history: [], createdAt: now, updatedAt: now };
+  const entry: Entry = { ...input, id: bytesToHex(randomBytes(16)), icon: null, history: [], apps: [], createdAt: now, updatedAt: now };
   await insertEntry(db, entry);
   return entry;
 }
@@ -138,6 +142,11 @@ export async function updateEntry(
 /** Saves or clears the downloaded icon of an entry. It does not count as an edit of the entry. */
 export async function setEntryIcon(db: SqlDatabase, id: string, icon: string | null): Promise<void> {
   await db.runAsync('UPDATE entries SET icon = ? WHERE id = ?', [icon, id]);
+}
+
+/** Sets the apps an entry is filled into. It does not count as an edit of the entry. */
+export async function setEntryApps(db: SqlDatabase, id: string, apps: AppLink[]): Promise<void> {
+  await db.runAsync('UPDATE entries SET apps = ? WHERE id = ?', [JSON.stringify(apps), id]);
 }
 
 /** Forgets the past passwords of an entry. */

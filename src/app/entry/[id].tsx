@@ -16,7 +16,7 @@ export default function EntryScreen() {
   const theme = useTheme();
   const seconds = usePreferences().preferences.clipboardSeconds;
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { entries, remove, clearHistory } = useEntries();
+  const { entries, remove, setApps, clearHistory } = useEntries();
   /** Which password is readable. Showing one hides the others. */
   const [shownKey, setShownKey] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -130,6 +130,23 @@ export default function EntryScreen() {
       )}
       {field('Website', entry.website)}
       {field('Notes', entry.notes)}
+      {entry.apps.map((app) => (
+        <View
+          key={`${app.packageName} ${app.signer}`}
+          style={[styles.field, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          <View style={styles.grow}>
+            <Text style={[styles.label, { color: theme.textSecondary }]}>Fills in the app</Text>
+            <Text style={[styles.value, { color: theme.text }]}>{app.name}</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Stop filling in ${app.name}`}
+            onPress={() => void setApps(entry.id, entry.apps.filter((other) => other !== app))}
+            style={styles.textButton}>
+            <Text style={[styles.linkText, { color: theme.danger }]}>Remove</Text>
+          </Pressable>
+        </View>
+      ))}
       {entry.history.length > 0 && (
         <Pressable
           accessibilityRole="button"
@@ -178,6 +195,7 @@ const styles = StyleSheet.create({
   value: { fontSize: 16, lineHeight: 22, marginTop: 2 },
   mono: { fontFamily: Mono },
   iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  textButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14 },
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   linkText: { fontSize: 15, fontWeight: '500' },
   notice: { fontSize: 14, minHeight: 20 },

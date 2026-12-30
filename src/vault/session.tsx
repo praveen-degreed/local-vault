@@ -125,6 +125,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     setStatus('locked');
   }, [close]);
 
+  // The autofill screen goes away while unlocked, so its key and database go with it.
+  useEffect(() => () => void close(), [close]);
+
   // Lock when the app has been out of sight for longer than the chosen time.
   const autoLockMs = usePreferences().preferences.autoLockSeconds * 1000;
   useEffect(() => {
