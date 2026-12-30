@@ -45,7 +45,7 @@ function EntryDetails({ entry }: { entry: Entry }) {
   const [now] = useState(() => Date.now());
   const [notice, setNotice] = useNotice();
 
-  const hero = theme.tiles[getTileIndex(entry)];
+  const hero = theme.headers[getTileIndex(entry)];
   const strength = rateStrength(entry.password);
 
   async function copy(label: string, text: string) {
@@ -127,22 +127,22 @@ function EntryDetails({ entry }: { entry: Entry }) {
             <IconButton
               icon="back"
               label="Back"
-              color={hero.text}
-              background={hero.shade}
+              color={hero.onButton}
+              background={hero.button}
               onPress={() => router.back()}
             />
             <IconButton
               icon="edit"
               label="Edit"
-              color={hero.text}
-              background={hero.shade}
+              color={hero.onButton}
+              background={hero.button}
               onPress={() => router.push({ pathname: '/entry/form', params: { id: entry.id } })}
             />
           </View>
-          <Text style={[styles.category, { color: hero.text }]}>{entry.category}</Text>
+          <Text style={[styles.category, { color: hero.detail }]}>{entry.category}</Text>
           <Text
             accessibilityRole="header"
-            style={[styles.title, { color: hero.text, fontWeight: theme.titleWeight }]}>
+            style={[styles.title, theme.heading, { color: hero.text }]}>
             {entry.title}
           </Text>
         </View>

@@ -60,8 +60,8 @@ export default function CreateScreen() {
         <IconButton
           icon="refresh"
           label="Make another"
-          color={block.text}
-          background={block.shade}
+          color={block.onButton}
+          background={block.button}
           onPress={() => setPassword(generatePassword(options))}
         />
       </View>

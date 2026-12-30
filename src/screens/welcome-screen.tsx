@@ -19,7 +19,7 @@ export function WelcomeScreen() {
           <SecondaryButton label="Restore a backup (file or Google Drive)" onPress={() => router.push('/restore')} />
         </>
       }>
-      <Text accessibilityRole="header" style={[styles.headline, { fontWeight: theme.titleWeight }]}>
+      <Text accessibilityRole="header" style={[styles.headline, theme.heading]}>
         Your keys.{'\n'}Your phone.{'\n'}Nobody else.
       </Text>
       <Body>

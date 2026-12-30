@@ -28,7 +28,7 @@ export default function SafetyScreen() {
     <TabScreen title="Safety">
       <View accessible style={[styles.score, { backgroundColor: block.background, borderRadius: theme.radius.card }]}>
         <Text style={[styles.label, { color: block.text }]}>Safety score out of 100</Text>
-        <Text style={[styles.value, { color: block.text, fontWeight: theme.titleWeight }]}>{report.score}</Text>
+        <Text style={[styles.value, theme.heading, { color: block.text }]}>{report.score}</Text>
         <Text style={[styles.label, { color: block.text }]}>
           {fixCount === 0
             ? 'Every password is strong and used only once.'

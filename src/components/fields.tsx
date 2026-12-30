@@ -72,7 +72,7 @@ export function StrengthMeter({ strength }: { strength: Strength }) {
         {[1, 2, 3, 4].map((step) => (
           <View
             key={step}
-            style={[styles.bar, { backgroundColor: step <= strength.score ? color : theme.border }]}
+            style={[styles.bar, { backgroundColor: step <= strength.score ? color : theme.border, borderRadius: Math.min(4, theme.radius.card) }]}
           />
         ))}
       </View>
@@ -102,6 +102,6 @@ const styles = StyleSheet.create({
   input: { fontSize: 17, minHeight: 56 },
   grow: { flex: 1 },
   bars: { flexDirection: 'row', gap: 4 },
-  bar: { flex: 1, height: 7, borderRadius: 4 },
+  bar: { flex: 1, height: 7 },
   error: { fontSize: 14, minHeight: 18 },
 });

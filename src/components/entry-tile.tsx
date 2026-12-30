@@ -34,10 +34,10 @@ export function EntryTile({ entry, size = 44 }: { entry: Look; size?: number }) 
     );
   }
 
-  const block = theme.tiles[getTileIndex(entry)];
+  const block = theme.squares[getTileIndex(entry)];
   return (
     <View style={[styles.tile, shape, { backgroundColor: block.background }]}>
-      <Text maxFontSizeMultiplier={1} style={{ color: block.text, fontSize: size * 0.48, fontWeight: theme.titleWeight }}>
+      <Text maxFontSizeMultiplier={1} style={[theme.heading, { color: block.text, fontSize: size * 0.48 }]}>
         {getLetter(entry.title)}
       </Text>
     </View>
@@ -60,7 +60,7 @@ export function EntryMark({ entry, size, color }: { entry: Look; size: number; c
   return (
     <Text
       maxFontSizeMultiplier={1}
-      style={{ color, fontSize: size * 1.2, lineHeight: size * 1.25, fontWeight: theme.titleWeight }}>
+      style={[theme.heading, { color, fontSize: size * 1.2, lineHeight: size * 1.25 }]}>
       {getLetter(entry.title)}
     </Text>
   );

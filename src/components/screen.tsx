@@ -28,7 +28,11 @@ export function TabScreen({ title, actions, children, notice = '' }: Props) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.lg, paddingBottom: barSpace + Spacing.lg }]}>
         <View style={styles.header}>
-          <Text accessibilityRole="header" style={[styles.title, { fontWeight: theme.titleWeight }]}>
+          <Text accessibilityRole="header" style={[
+              styles.title,
+              theme.heading,
+              { fontSize: theme.titleSize, lineHeight: theme.titleSize * 1.18 },
+            ]}>
             {title}
           </Text>
           {actions}
@@ -54,7 +58,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: Spacing.lg, gap: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: Spacing.xs },
-  title: { flex: 1, fontSize: 42, lineHeight: 50, letterSpacing: -0.8 },
+  title: { flex: 1, letterSpacing: -0.8 },
   noticeArea: { position: 'absolute', left: Spacing.lg, right: Spacing.lg, alignItems: 'center' },
   notice: { overflow: 'hidden', paddingHorizontal: 18, paddingVertical: 12, fontSize: 15, fontWeight: '600', textAlign: 'center' },
 });

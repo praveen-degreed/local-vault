@@ -15,7 +15,7 @@ export function Title({ children }: { children: ReactNode }) {
   const theme = useTheme();
 
   return (
-    <Text accessibilityRole="header" style={[styles.title, { fontWeight: theme.titleWeight }]}>
+    <Text accessibilityRole="header" style={[styles.title, theme.heading]}>
       {children}
     </Text>
   );

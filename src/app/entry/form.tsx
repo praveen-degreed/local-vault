@@ -40,6 +40,7 @@ export default function EntryFormScreen() {
   const [error, setError] = useState('');
 
   const set = (changes: Partial<EntryInput>) => setForm({ ...form, ...changes });
+  const swatches = theme.tileMark === 'square' ? theme.squares : theme.tiles;
   const ready = form.title.trim() !== '' && form.password !== '';
 
   async function save() {
@@ -103,8 +104,10 @@ export default function EntryFormScreen() {
       </View>
       <Text style={[styles.label, { color: theme.textSecondary }]}>Colour</Text>
       <View style={styles.wrap}>
-        {theme.tiles.map((block, index) => {
-          const selected = getTileIndex(form) === index;
+        {swatches.map((block, index) => {
+          // A theme with fewer colours uses one for several choices. Show each once.
+          if (swatches.indexOf(block) !== index) return null;
+          const selected = swatches[getTileIndex(form)] === block;
           return (
             <Pressable
               key={block.background}
