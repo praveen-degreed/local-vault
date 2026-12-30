@@ -1,32 +1,19 @@
-import { Tabs } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 
-import { Icon, type IconName } from '@/components/icon';
-import { useTheme } from '@/hooks/use-theme';
+import { TabBar } from '@/components/tab-bar';
 
-const tabs: { name: string; title: string; icon: IconName }[] = [
-  { name: 'vault', title: 'Vault', icon: 'home' },
-  { name: 'create', title: 'Create', icon: 'key' },
-  { name: 'safety', title: 'Safety', icon: 'shield' },
-  { name: 'settings', title: 'Settings', icon: 'settings' },
+const tabs = [
+  { name: 'vault', title: 'Vault' },
+  { name: 'create', title: 'Create' },
+  { name: 'safety', title: 'Safety' },
+  { name: 'settings', title: 'Settings' },
 ];
 
 export default function TabLayout() {
-  const theme = useTheme();
-
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: theme.accentText,
-        tabBarInactiveTintColor: theme.textSecondary,
-        tabBarStyle: { backgroundColor: theme.tabBar, borderTopColor: theme.border },
-      }}>
-      {tabs.map((tab) => (
-        <Tabs.Screen
-          key={tab.name}
-          name={tab.name}
-          options={{ title: tab.title, tabBarIcon: ({ color }) => <Icon name={tab.icon} color={color} /> }}
-        />
+    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
+      {tabs.map(({ name, title }) => (
+        <Tabs.Screen key={name} name={name} options={{ title }} />
       ))}
     </Tabs>
   );

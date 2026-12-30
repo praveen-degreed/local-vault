@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { ErrorText, PasswordField } from '@/components/fields';
 import { PlainScreen } from '@/components/plain-screen';
+import { Body, Text, Title } from '@/components/text';
 import { decryptAnyBackup, encryptBackup, UnreadableEnvelopeError, WrongPasswordError } from '@/crypto/envelope';
 import { useTheme } from '@/hooks/use-theme';
 import { nameBackupFile, parseBackup, serializeBackup, UnreadableBackupError } from '@/vault/backup';
@@ -148,22 +149,19 @@ export default function BackupScreen() {
           />
           <SecondaryButton
             label="Restore from a backup file"
-            color={theme.accentText}
             disabled={busy || password === ''}
             onPress={() => restoreBackup()}
           />
         </>
       }>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        Backup file
-      </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>
+      <Title>Backup file</Title>
+      <Body>
         A backup is one encrypted file with every password in it. Nobody can read it without the master password
         it was made with. Save it somewhere other than this phone.
-      </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>
+      </Body>
+      <Body>
         To export, enter your master password. To restore, enter the master password the backup was made with.
-      </Text>
+      </Body>
       <PasswordField label="Master password" value={password} onChangeText={setPassword} />
       {message.good ? (
         <Text accessibilityLiveRegion="polite" style={[styles.good, { color: theme.success }]}>
@@ -178,21 +176,21 @@ export default function BackupScreen() {
         </Text>
         {preferences.driveEmail == null ? (
           <>
-            <Text style={[styles.body, { color: theme.textSecondary }]}>
+            <Body>
               Optional. Keeps the same encrypted backup in a hidden folder of your Google Drive that only this app
               can open. Google cannot read it, and the app cannot see anything else in your Drive.
-            </Text>
-            <SecondaryButton label="Connect Google Drive" color={theme.accentText} disabled={busy} onPress={connect} />
+            </Body>
+            <SecondaryButton label="Connect Google Drive" disabled={busy} onPress={connect} />
           </>
         ) : (
           <>
-            <Text style={[styles.body, { color: theme.textSecondary }]}>
+            <Body>
               Connected as {preferences.driveEmail}. The encrypted backup is saved to Drive by itself after every
               change.{' '}
               {preferences.lastDriveBackupAt == null
                 ? 'Nothing saved from this phone yet.'
                 : `Last saved ${new Date(preferences.lastDriveBackupAt).toLocaleString()}.`}
-            </Text>
+            </Body>
             {preferences.driveProblem != null && (
               <ErrorText
                 message={
@@ -205,17 +203,11 @@ export default function BackupScreen() {
               />
             )}
             {preferences.driveProblem === 'signed-out' && (
-              <SecondaryButton
-                label="Sign in to Google again"
-                color={theme.accentText}
-                disabled={busy}
-                onPress={connect}
-              />
+              <SecondaryButton label="Sign in to Google again" disabled={busy} onPress={connect} />
             )}
-            <SecondaryButton label="Back up now" color={theme.accentText} disabled={busy} onPress={markChanged} />
+            <SecondaryButton label="Back up now" disabled={busy} onPress={markChanged} />
             <SecondaryButton
               label="Restore from Google Drive"
-              color={theme.accentText}
               disabled={busy || password === ''}
               onPress={() => restoreBackup(true)}
             />
@@ -228,8 +220,6 @@ export default function BackupScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '600' },
-  body: { fontSize: 16, lineHeight: 23 },
   good: { fontSize: 14, minHeight: 18 },
   subtitle: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
   drive: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 20, gap: 12 },

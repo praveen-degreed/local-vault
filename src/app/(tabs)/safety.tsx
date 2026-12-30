@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { EntryTile } from '@/components/entry-tile';
-import { HeroScreen } from '@/components/screen';
-import { Brand, Radius } from '@/constants/theme';
+import { Card, Divider } from '@/components/card';
+import { EntryRow } from '@/components/entry-row';
+import { TabScreen } from '@/components/screen';
+import { Body, Text } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { useEntries } from '@/vault/entries-context';
 import { assessVault, describeProblems } from '@/vault/safety';
@@ -13,73 +14,59 @@ export default function SafetyScreen() {
   const { entries } = useEntries();
   const report = assessVault(entries);
   const fixCount = report.toFix.length;
+  const block = fixCount === 0 ? theme.good : theme.attention;
+
+  if (report.score == null) {
+    return (
+      <TabScreen title="Safety">
+        <Body>Add a password to see your score.</Body>
+      </TabScreen>
+    );
+  }
 
   return (
-    <HeroScreen
-      hero={
-        <View>
-          <Text style={styles.heroLabel}>Safety score</Text>
-          <Text style={styles.heroValue}>{report.score == null ? 'No passwords yet' : `${report.score} out of 100`}</Text>
-          <Text style={styles.heroLabel}>
-            {report.score == null
-              ? 'Add a password to see your score'
-              : fixCount === 0
-                ? 'Nothing to fix'
-                : `${fixCount} ${fixCount === 1 ? 'password needs' : 'passwords need'} changing`}
-          </Text>
-        </View>
-      }>
-      {report.score != null && fixCount === 0 && (
-        <Text style={[styles.lead, { color: theme.textSecondary }]}>
-          Every password is strong and used only once.
+    <TabScreen title="Safety">
+      <View accessible style={[styles.score, { backgroundColor: block.background, borderRadius: theme.radius.card }]}>
+        <Text style={[styles.label, { color: block.text }]}>Safety score out of 100</Text>
+        <Text style={[styles.value, { color: block.text, fontWeight: theme.titleWeight }]}>{report.score}</Text>
+        <Text style={[styles.label, { color: block.text }]}>
+          {fixCount === 0
+            ? 'Every password is strong and used only once.'
+            : `${fixCount} ${fixCount === 1 ? 'password needs' : 'passwords need'} changing`}
         </Text>
-      )}
+      </View>
       {fixCount > 0 && (
-        <Text style={[styles.lead, { color: theme.textSecondary }]}>
-          Change these on the website or app first, then save the new password here.
-        </Text>
+        <>
+          <Body>Change these on the website or app first, then save the new password here.</Body>
+          <Card style={styles.list}>
+            {report.toFix.map(({ entry, problems, names }, index) => {
+              const problem = describeProblems(problems);
+              // An entry with several passwords says which ones to change.
+              const several = entry.extras.some((extra) => extra.secret);
+              const why = several ? `${names.join(', ')}: ${problem.toLowerCase()}` : problem;
+              return (
+                <View key={entry.id}>
+                  {index > 0 && <Divider />}
+                  <EntryRow
+                    entry={entry}
+                    detail={why}
+                    detailColor={theme.danger}
+                    label={`${entry.title}: ${why}. Change password.`}
+                    onPress={() => router.push({ pathname: '/entry/form', params: { id: entry.id } })}
+                  />
+                </View>
+              );
+            })}
+          </Card>
+        </>
       )}
-      {report.toFix.map(({ entry, problems, names }) => {
-        const problem = describeProblems(problems);
-        // An entry with several passwords says which ones to change.
-        const why = entry.extras.some((extra) => extra.secret) ? `${names.join(', ')}: ${problem.toLowerCase()}` : problem;
-        return (
-          <Pressable
-            key={entry.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${entry.title}: ${why}. Change password.`}
-            onPress={() => router.push({ pathname: '/entry/form', params: { id: entry.id } })}
-            style={[styles.row, { backgroundColor: theme.card, borderColor: theme.border }]}>
-            <EntryTile title={entry.title} website={entry.website} color={entry.color} icon={entry.icon} />
-            <View style={styles.grow}>
-              <Text numberOfLines={1} style={[styles.rowTitle, { color: theme.text }]}>
-                {entry.title}
-              </Text>
-              <Text style={[styles.rowSub, { color: theme.danger }]}>{why}</Text>
-            </View>
-            <Text style={[styles.fix, { color: theme.accentText }]}>Change</Text>
-          </Pressable>
-        );
-      })}
-    </HeroScreen>
+    </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  heroLabel: { color: Brand.onBrandSoft, fontSize: 13 },
-  heroValue: { color: Brand.onBrand, fontSize: 26, fontWeight: '600' },
-  lead: { fontSize: 15, lineHeight: 21 },
-  grow: { flex: 1 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    minHeight: 68,
-    borderWidth: 1,
-    borderRadius: Radius.card,
-  },
-  rowTitle: { fontSize: 16, fontWeight: '600' },
-  rowSub: { fontSize: 14, marginTop: 2 },
-  fix: { fontSize: 15, fontWeight: '600' },
+  score: { padding: 20 },
+  label: { fontSize: 16, lineHeight: 22, fontWeight: '500' },
+  value: { fontSize: 72, lineHeight: 82, letterSpacing: -2 },
+  list: { paddingLeft: 14 },
 });

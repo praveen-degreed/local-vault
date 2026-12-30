@@ -1,9 +1,14 @@
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Appearance } from 'react-native';
 
 import type { Update } from '@/updates/release';
 
 export type Preferences = {
+  /** Light or dark, or whatever the phone is set to. */
+  appearance: 'light' | 'dark' | 'phone';
+  /** How the vault is shown. */
+  vaultView: 'tiles' | 'list';
   /** Seconds the app may stay in the background before the vault locks. 0 locks at once. */
   autoLockSeconds: number;
   /** Seconds a copied password stays on the clipboard. */
@@ -31,6 +36,8 @@ export type Preferences = {
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
+  appearance: 'phone',
+  vaultView: 'tiles',
   autoLockSeconds: 0,
   clipboardSeconds: 30,
   blockScreenshots: true,
@@ -46,15 +53,15 @@ export const DEFAULT_PREFERENCES: Preferences = {
 };
 
 export const AUTO_LOCK_CHOICES = [
-  { seconds: 0, label: 'At once' },
-  { seconds: 60, label: '1 min' },
-  { seconds: 300, label: '5 min' },
+  { value: 0, label: 'At once' },
+  { value: 60, label: '1 min' },
+  { value: 300, label: '5 min' },
 ];
 
 export const CLIPBOARD_CHOICES = [
-  { seconds: 15, label: '15 s' },
-  { seconds: 30, label: '30 s' },
-  { seconds: 60, label: '60 s' },
+  { value: 15, label: '15 s' },
+  { value: 30, label: '30 s' },
+  { value: 60, label: '60 s' },
 ];
 
 const KEY = 'app.preferences';
@@ -69,19 +76,22 @@ export function usePreferences(): Store {
   return store;
 }
 
-/** App settings. They hold no secrets and stay on the phone; the safest values apply until they load. */
+/** Read before the first screen is drawn, so the app never starts in the wrong look. */
+function load(): Preferences {
+  const saved = SecureStore.getItem(KEY);
+  return saved == null ? DEFAULT_PREFERENCES : { ...DEFAULT_PREFERENCES, ...JSON.parse(saved) };
+}
+
+/** App settings. They hold no secrets and stay on the phone. */
 export function PreferencesProvider({ children }: { children: ReactNode }) {
-  const [preferences, setPreferences] = useState(DEFAULT_PREFERENCES);
+  const [preferences, setPreferences] = useState(load);
   // The newest values, so a change made after a long task does not undo one made during it.
-  const latest = useRef(DEFAULT_PREFERENCES);
+  const latest = useRef(preferences);
 
   useEffect(() => {
-    void SecureStore.getItemAsync(KEY).then((saved) => {
-      if (saved == null) return;
-      latest.current = { ...DEFAULT_PREFERENCES, ...JSON.parse(saved) };
-      setPreferences(latest.current);
-    });
-  }, []);
+    // Also reaches what the app does not draw itself, such as the phone's own questions and keyboard.
+    Appearance.setColorScheme(preferences.appearance === 'phone' ? 'auto' : preferences.appearance);
+  }, [preferences.appearance]);
 
   function change(changes: Partial<Preferences>) {
     const next = { ...latest.current, ...changes };

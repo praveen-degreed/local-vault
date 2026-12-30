@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
 
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { ErrorText, PasswordField } from '@/components/fields';
 import { PlainScreen } from '@/components/plain-screen';
+import { Body, Title } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { findPinProblem, PIN_MAX_LENGTH, PIN_MIN_LENGTH, PIN_TRIES } from '@/vault/pin';
 import { useVault } from '@/vault/session';
@@ -52,17 +52,15 @@ export default function PinScreen() {
           {vault.pinOn && <SecondaryButton label="Remove PIN" color={theme.danger} disabled={busy} onPress={remove} />}
         </>
       }>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        PIN unlock
-      </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>
+      <Title>PIN unlock</Title>
+      <Body>
         A PIN opens the vault faster than the master password. It is easier to guess, so after {PIN_TRIES} wrong
         PINs in a row it is removed and only the master password opens the vault.
-      </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>
+      </Body>
+      <Body>
         The PIN works on this phone only. Backups and restoring still use the master password. Do not reuse your
         phone or bank PIN.
-      </Text>
+      </Body>
       <PasswordField
         label={`New PIN (${PIN_MIN_LENGTH} to ${PIN_MAX_LENGTH} digits)`}
         value={pin}
@@ -82,7 +80,3 @@ export default function PinScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '600' },
-  body: { fontSize: 16, lineHeight: 23 },
-});

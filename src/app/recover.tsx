@@ -1,17 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
 
 import { PrimaryButton } from '@/components/buttons';
 import { ErrorText, PasswordField, StrengthMeter, TextField } from '@/components/fields';
 import { PlainScreen } from '@/components/plain-screen';
+import { Body, Title } from '@/components/text';
 import { normalizeRecoveryCode } from '@/crypto/recovery-code';
-import { useTheme } from '@/hooks/use-theme';
 import { useVault } from '@/vault/session';
 import { findMasterPasswordProblem, rateStrength } from '@/vault/strength';
 
 export default function RecoverScreen() {
-  const theme = useTheme();
   const vault = useVault();
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
@@ -48,12 +46,10 @@ export default function RecoverScreen() {
       footer={
         <PrimaryButton label={busy ? 'Opening…' : 'Open vault and set password'} disabled={busy || !ready} onPress={recover} />
       }>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        Use your recovery code
-      </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>
+      <Title>Use your recovery code</Title>
+      <Body>
         Type the 32-character code you wrote down. Dashes, spaces and capital letters do not matter.
-      </Text>
+      </Body>
       <TextField
         label="Recovery code"
         value={code}
@@ -75,7 +71,3 @@ export default function RecoverScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '600' },
-  body: { fontSize: 16, lineHeight: 23 },
-});

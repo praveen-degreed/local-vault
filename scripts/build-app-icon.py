@@ -92,9 +92,8 @@ def main():
     # Square icon for everything else.
     full_icon(1024, 580).save(OUT + "icon.png")
     full_icon(48, 30).save(OUT + "favicon.png")
-    # Splash screen and the badge inside the app: the white mark alone.
+    # Splash screen: the white mark alone.
     white_mark(288, 270).save(OUT + "splash-icon.png")
-    white_mark(192, 180).save(OUT + "brand-mark.png")
 
 
 if __name__ == "__main__":

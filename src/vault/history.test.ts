@@ -1,5 +1,5 @@
 import type { ExtraField, PastPassword } from './entry';
-import { HISTORY_LIMIT, recordChanges } from './history';
+import { describeAge, getPasswordChangedAt, HISTORY_LIMIT, recordChanges } from './history';
 
 const secret = (name: string, value: string): ExtraField => ({ name, value, secret: true });
 const detail = (name: string, value: string): ExtraField => ({ name, value, secret: false });
@@ -49,5 +49,38 @@ describe('recordChanges', () => {
     const main = history.filter((past) => past.name === 'Password');
     expect(main.map((past) => past.value)).toEqual(['v7', 'v6', 'v5', 'v4', 'v3']);
     expect(history.filter((past) => past.name === 'PIN')).toHaveLength(1);
+  });
+});
+
+describe('getPasswordChangedAt', () => {
+  it('is when the main password was last replaced, whatever happened to the others', () => {
+    const history = [
+      { name: 'PIN', value: '1', replacedAt: 300 },
+      { name: 'Password', value: 'b', replacedAt: 200 },
+      { name: 'Password', value: 'a', replacedAt: 100 },
+    ];
+    expect(getPasswordChangedAt({ history, createdAt: 50 })).toBe(200);
+  });
+
+  it('is when the entry was made if the password never changed', () => {
+    expect(getPasswordChangedAt({ history: [], createdAt: 50 })).toBe(50);
+  });
+});
+
+describe('describeAge', () => {
+  const day = 24 * 60 * 60 * 1000;
+
+  it.each([
+    [0, 'Today'],
+    [1, '1 day ago'],
+    [6, '6 days ago'],
+    [7, '1 week ago'],
+    [29, '4 weeks ago'],
+    [30, '1 month ago'],
+    [364, '12 months ago'],
+    [365, '1 year ago'],
+    [800, '2 years ago'],
+  ])('says %i days as "%s"', (days, text) => {
+    expect(describeAge(0, days * day)).toBe(text);
   });
 });

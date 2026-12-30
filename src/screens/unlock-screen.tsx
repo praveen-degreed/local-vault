@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { ErrorText, PasswordField } from '@/components/fields';
+import { KeyholeArt } from '@/components/keyhole-art';
 import { PlainScreen } from '@/components/plain-screen';
-import { Brand } from '@/constants/theme';
+import { Body, Text, Title } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { PIN_MAX_LENGTH, PIN_MIN_LENGTH } from '@/vault/pin';
 import { useVault } from '@/vault/session';
@@ -15,6 +16,8 @@ function formatWait(ms: number): string {
   if (seconds < 60) return `${seconds} s`;
   return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
+
+type Method = 'fingerprint' | 'pin' | 'password';
 
 type Props = {
   /** Where a login is about to be filled in. Given by the autofill screen, which has no other screens to go to. */
@@ -31,10 +34,10 @@ export function UnlockScreen({ fillInto }: Props) {
   const [now, setNow] = useState(() => Date.now());
 
   const [pin, setPin] = useState('');
-  const [preferPassword, setPreferPassword] = useState(false);
+  const [chosen, setChosen] = useState<Method | null>(null);
 
   const waitMs = Math.max(0, lockedUntil - now);
-  const usingPin = vault.pinOn && !preferPassword;
+  const method = findMethod();
 
   useEffect(() => {
     void vault.getUnlockWaitMs().then(startWait);
@@ -57,6 +60,14 @@ export function UnlockScreen({ fillInto }: Props) {
     }, 500);
     return () => clearInterval(timer);
   }, [lockedUntil]);
+
+  /** What the person chose, as long as it still works: a wrong PIN or a changed fingerprint can turn one off. */
+  function findMethod(): Method {
+    if (chosen === 'password') return 'password';
+    if (chosen === 'pin' && vault.pinOn) return 'pin';
+    if (vault.biometricsOn) return 'fingerprint';
+    return vault.pinOn ? 'pin' : 'password';
+  }
 
   function startWait(ms: number) {
     setNow(Date.now());
@@ -98,11 +109,11 @@ export function UnlockScreen({ fillInto }: Props) {
     setBusy(false);
   }
 
-  function switchMethod() {
+  function switchTo(next: Method) {
     setMessage('');
     setPin('');
     setPassword('');
-    setPreferPassword(!preferPassword);
+    setChosen(next);
   }
 
   async function unlockWithBiometrics() {
@@ -113,43 +124,57 @@ export function UnlockScreen({ fillInto }: Props) {
     }
   }
 
+  const link = (label: string, onPress: () => void) => (
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.link}>
+      <Text style={[styles.linkText, { color: theme.accentText }]}>{label}</Text>
+    </Pressable>
+  );
+
+  const purpose = fillInto == null ? ' to open it.' : ` to fill in ${fillInto}.`;
+
+  if (method === 'fingerprint') {
+    return (
+      <PlainScreen
+        top={<KeyholeArt />}
+        footer={
+          <>
+            <PrimaryButton label="Use fingerprint" icon="fingerprint" onPress={unlockWithBiometrics} />
+            <View style={styles.choices}>
+              {vault.pinOn && (
+                <View style={styles.choice}>
+                  <SecondaryButton label="PIN" onPress={() => switchTo('pin')} />
+                </View>
+              )}
+              <View style={styles.choice}>
+                <SecondaryButton label="Master password" onPress={() => switchTo('password')} />
+              </View>
+            </View>
+          </>
+        }>
+        <Title>Vault locked</Title>
+        <Body>Use your fingerprint{purpose}</Body>
+        <ErrorText message={message} />
+      </PlainScreen>
+    );
+  }
+
+  const usingPin = method === 'pin';
+
   return (
     <PlainScreen
+      top={<KeyholeArt compact />}
       footer={
-        <>
-          {usingPin ? (
-            <PrimaryButton
-              label={busy ? 'Unlocking…' : 'Unlock'}
-              disabled={busy || pin.length < PIN_MIN_LENGTH}
-              onPress={unlockWithPin}
-            />
-          ) : (
-            <PrimaryButton
-              label={busy ? 'Unlocking…' : 'Unlock'}
-              disabled={busy || waitMs > 0 || password.length === 0}
-              onPress={unlockWithPassword}
-            />
-          )}
-          {vault.biometricsOn && (
-            <SecondaryButton
-              label="Use fingerprint"
-              color={theme.accentText}
-              disabled={busy}
-              onPress={unlockWithBiometrics}
-            />
-          )}
-        </>
+        <PrimaryButton
+          label={busy ? 'Unlocking…' : 'Unlock'}
+          disabled={busy || (usingPin ? pin.length < PIN_MIN_LENGTH : waitMs > 0 || password.length === 0)}
+          onPress={usingPin ? unlockWithPin : unlockWithPassword}
+        />
       }>
-      <View style={styles.badge}>
-        <Image source={require('../../assets/images/brand-mark.png')} style={styles.mark} />
-      </View>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        Vault locked
-      </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>
+      <Title>Vault locked</Title>
+      <Body>
         {usingPin ? 'Enter your PIN' : 'Enter your master password'}
-        {fillInto == null ? ' to open it.' : ` to fill in ${fillInto}.`}
-      </Text>
+        {purpose}
+      </Body>
       {usingPin ? (
         <>
           <PasswordField
@@ -175,35 +200,17 @@ export function UnlockScreen({ fillInto }: Props) {
           <ErrorText message={waitMs > 0 ? `Too many wrong tries. Try again in ${formatWait(waitMs)}.` : message} />
         </>
       )}
-      {vault.pinOn && (
-        <Pressable accessibilityRole="link" onPress={switchMethod} style={styles.link}>
-          <Text style={[styles.linkText, { color: theme.accentText }]}>
-            {usingPin ? 'Use master password instead' : 'Use PIN instead'}
-          </Text>
-        </Pressable>
-      )}
-      {fillInto == null && (
-        <Pressable accessibilityRole="link" onPress={() => router.push('/forgot')} style={styles.link}>
-          <Text style={[styles.linkText, { color: theme.accentText }]}>Forgot your master password?</Text>
-        </Pressable>
-      )}
+      {vault.biometricsOn && link('Use fingerprint instead', () => switchTo('fingerprint'))}
+      {vault.pinOn && !usingPin && link('Use PIN instead', () => switchTo('pin'))}
+      {usingPin && link('Use master password instead', () => switchTo('password'))}
+      {fillInto == null && link('Forgot your master password?', () => router.push('/forgot'))}
     </PlainScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  badge: {
-    width: 60,
-    height: 60,
-    borderRadius: 18,
-    backgroundColor: Brand.gradientStart,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 40,
-  },
-  mark: { width: 36, height: 36 },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '600' },
-  body: { fontSize: 16, lineHeight: 23 },
+  choices: { flexDirection: 'row', gap: 12 },
+  choice: { flex: 1 },
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  linkText: { fontSize: 15, fontWeight: '500' },
+  linkText: { fontSize: 16, fontWeight: '600' },
 });

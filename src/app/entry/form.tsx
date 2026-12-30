@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/buttons';
 import { Chip } from '@/components/chip';
@@ -8,9 +8,10 @@ import { ExtraFields } from '@/components/extra-fields';
 import { ErrorText, PasswordField, StrengthMeter, TextField } from '@/components/fields';
 import { Icon } from '@/components/icon';
 import { PlainScreen } from '@/components/plain-screen';
+import { Text, Title } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { useEntries } from '@/vault/entries-context';
-import { CATEGORIES, TILE_COLORS, tidyExtras, type EntryInput } from '@/vault/entry';
+import { CATEGORIES, getTileIndex, TILE_COLORS, tidyExtras, type EntryInput } from '@/vault/entry';
 import { DEFAULT_GENERATOR, generatePassword } from '@/vault/generator';
 import { rateStrength } from '@/vault/strength';
 
@@ -22,7 +23,7 @@ const BLANK: EntryInput = {
   website: '',
   notes: '',
   category: 'Home',
-  color: TILE_COLORS[1],
+  color: TILE_COLORS[0],
 };
 
 /** Adds a password (optionally starting from a generated one), or edits the one named by `id`. */
@@ -31,7 +32,10 @@ export default function EntryFormScreen() {
   const { id, password: suggested } = useLocalSearchParams<{ id?: string; password?: string }>();
   const { entries, add, update } = useEntries();
   const existing = entries.find((entry) => entry.id === id);
-  const [form, setForm] = useState<EntryInput>(() => existing ?? { ...BLANK, password: suggested ?? '' });
+  const [form, setForm] = useState<EntryInput>(
+    () =>
+      existing ?? { ...BLANK, color: TILE_COLORS[entries.length % TILE_COLORS.length], password: suggested ?? '' },
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -62,9 +66,7 @@ export default function EntryFormScreen() {
     <PlainScreen
       onBack={() => router.back()}
       footer={<PrimaryButton label={saving ? 'Saving…' : 'Save'} disabled={!ready || saving} onPress={save} />}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        {existing ? 'Edit password' : 'Add a password'}
-      </Text>
+      <Title>{existing ? 'Edit password' : 'Add a password'}</Title>
       <TextField label="Name" placeholder="Gmail" value={form.title} onChangeText={(title) => set({ title })} />
       <TextField
         label="Username or email"
@@ -101,17 +103,23 @@ export default function EntryFormScreen() {
       </View>
       <Text style={[styles.label, { color: theme.textSecondary }]}>Colour</Text>
       <View style={styles.wrap}>
-        {TILE_COLORS.map((color, index) => (
-          <Pressable
-            key={color}
-            accessibilityRole="button"
-            accessibilityLabel={`Colour ${index + 1}`}
-            accessibilityState={{ selected: form.color === color }}
-            onPress={() => set({ color })}
-            style={[styles.swatch, { backgroundColor: color }]}>
-            {form.color === color && <Icon name="check" color="#FFFFFF" size={20} />}
-          </Pressable>
-        ))}
+        {theme.tiles.map((block, index) => {
+          const selected = getTileIndex(form) === index;
+          return (
+            <Pressable
+              key={block.background}
+              accessibilityRole="button"
+              accessibilityLabel={`Colour ${index + 1}`}
+              accessibilityState={{ selected }}
+              onPress={() => set({ color: TILE_COLORS[index] })}
+              style={[
+                styles.swatch,
+                { backgroundColor: block.background, borderRadius: Math.min(22, theme.radius.button) },
+              ]}>
+              {selected && <Icon name="check" color={block.text} size={20} />}
+            </Pressable>
+          );
+        })}
       </View>
       <ErrorText message={error} />
     </PlainScreen>
@@ -119,10 +127,9 @@ export default function EntryFormScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '600' },
-  label: { fontSize: 13 },
+  label: { fontSize: 14 },
   generate: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, alignSelf: 'flex-start' },
   generateText: { fontSize: 15, fontWeight: '500' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  swatch: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  swatch: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

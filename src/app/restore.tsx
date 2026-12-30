@@ -1,14 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
 
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { ErrorText, PasswordField } from '@/components/fields';
 import { PlainScreen } from '@/components/plain-screen';
 import { RecoveryCodeCard } from '@/components/recovery-code-card';
+import { Body, Title } from '@/components/text';
 import { decryptAnyBackup, UnreadableEnvelopeError, WrongPasswordError } from '@/crypto/envelope';
 import { createRecoveryCode } from '@/crypto/recovery-code';
-import { useTheme } from '@/hooks/use-theme';
 import { parseBackup, UnreadableBackupError } from '@/vault/backup';
 import { pickBackupFile } from '@/vault/backup-files';
 import { downloadDriveBackup, DriveError } from '@/vault/drive';
@@ -18,7 +17,6 @@ import { useVault } from '@/vault/session';
 
 /** Starts a vault on this phone from a backup file. The backup's master password becomes the vault's. */
 export default function RestoreScreen() {
-  const theme = useTheme();
   const vault = useVault();
   const [password, setPassword] = useState('');
   const [restored, setRestored] = useState<Entry[] | null>(null);
@@ -77,19 +75,16 @@ export default function RestoreScreen() {
             />
             <SecondaryButton
               label="Get it from Google Drive"
-              color={theme.accentText}
               disabled={busy || password === ''}
               onPress={() => openBackup(true)}
             />
           </>
         }>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-          Restore from a backup file
-        </Text>
-        <Text style={[styles.body, { color: theme.textSecondary }]}>
+        <Title>Restore from a backup file</Title>
+        <Body>
           Enter the master password the backup was made with, then choose the file or get it from Google Drive. That password becomes the
           master password on this phone.
-        </Text>
+        </Body>
         <PasswordField label="Master password of the backup" value={password} onChangeText={setPassword} />
         <ErrorText message={error} />
       </PlainScreen>
@@ -106,20 +101,14 @@ export default function RestoreScreen() {
           onPress={() => finish(restored)}
         />
       }>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        Write down your new recovery code
-      </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>
+      <Title>Write down your new recovery code</Title>
+      <Body>
         The backup opened. This phone gets a new recovery code, and any older code stops working here. Write it
         on paper and keep it somewhere safe at home.
-      </Text>
+      </Body>
       <RecoveryCodeCard code={recoveryCode} saved={codeSaved} onSavedChange={setCodeSaved} />
       <ErrorText message={error} />
     </PlainScreen>
   );
 }
 
-const styles = StyleSheet.create({
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '600' },
-  body: { fontSize: 16, lineHeight: 23 },
-});

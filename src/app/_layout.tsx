@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
-import { Brand } from '@/constants/theme';
+import { SPLASH_COLOR } from '@/constants/theme';
 import { UpdatesProvider } from '@/updates/updates-context';
 import { DriveSync } from '@/vault/drive-sync';
 import { EntriesProvider } from '@/vault/entries-context';
@@ -15,7 +15,7 @@ import { useVault, VaultProvider } from '@/vault/session';
 function RootNavigator() {
   const { status } = useVault();
 
-  if (status === 'loading') return <View style={{ flex: 1, backgroundColor: Brand.gradientStart }} />;
+  if (status === 'loading') return <View style={{ flex: 1, backgroundColor: SPLASH_COLOR }} />;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
@@ -37,6 +37,11 @@ function RootNavigator() {
         <Stack.Screen name="change-password" />
         <Stack.Screen name="pin" />
         <Stack.Screen name="backup" />
+        <Stack.Screen name="settings/appearance" />
+        <Stack.Screen name="settings/unlocking" />
+        <Stack.Screen name="settings/autofill" />
+        <Stack.Screen name="settings/protection" />
+        <Stack.Screen name="settings/updates" />
       </Stack.Protected>
     </Stack>
   );

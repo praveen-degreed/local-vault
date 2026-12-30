@@ -1,84 +1,86 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { PrimaryButton } from '@/components/buttons';
+import { IconButton, PrimaryButton } from '@/components/buttons';
+import { Card, Divider } from '@/components/card';
 import { Chip } from '@/components/chip';
-import { EntryTile } from '@/components/entry-tile';
-import { Icon } from '@/components/icon';
-import { HeroScreen } from '@/components/screen';
+import { EntryBlock } from '@/components/entry-block';
+import { EntryRow } from '@/components/entry-row';
+import { TextField } from '@/components/fields';
+import { TabScreen } from '@/components/screen';
+import { Body, Text, Title } from '@/components/text';
 import { UpdateBanner } from '@/components/update-banner';
-import { Brand, Radius } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { useNotice } from '@/hooks/use-notice';
 import { useTheme } from '@/hooks/use-theme';
+import { copySecret } from '@/vault/clipboard';
 import { useEntries } from '@/vault/entries-context';
-import { CATEGORIES, type Category } from '@/vault/entry';
+import { CATEGORIES, type Category, type Entry } from '@/vault/entry';
 import { filterEntries } from '@/vault/filter';
+import { usePreferences } from '@/vault/preferences';
 import { assessVault } from '@/vault/safety';
 
 export default function VaultScreen() {
   const theme = useTheme();
   const { entries } = useEntries();
+  const { vaultView, clipboardSeconds } = usePreferences().preferences;
+  const [searching, setSearching] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<Category | null>(null);
+  const [notice, setNotice] = useNotice();
 
   const shown = filterEntries(entries, search, category);
   const report = assessVault(entries);
   const fixCount = report.toFix.length;
-  const count = `${entries.length} ${entries.length === 1 ? 'password' : 'passwords'}`;
+
+  function toggleSearch() {
+    setSearch('');
+    setSearching(!searching);
+  }
+
+  const open = (entry: Entry) => router.push({ pathname: '/entry/[id]', params: { id: entry.id } });
+
+  async function copy(entry: Entry) {
+    await copySecret(entry.password, clipboardSeconds);
+    setNotice(`${entry.title} password copied. It clears in ${clipboardSeconds} seconds.`);
+  }
 
   return (
-    <HeroScreen
-      hero={
-        <View style={styles.heroRow}>
-          <View style={styles.grow}>
-            <Text style={styles.heroLabel}>Your vault</Text>
-            <Text style={styles.heroValue}>{count}</Text>
-            {report.score != null && (
-              <Text style={styles.heroLabel}>
-                Safety score {report.score} · {fixCount === 0 ? 'nothing to fix' : `${fixCount} to fix`}
-              </Text>
-            )}
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add a password"
-            onPress={() => router.push('/entry/form')}
-            style={styles.add}>
-            <Icon name="plus" color={Brand.onPrimary} />
-          </Pressable>
-        </View>
+    <TabScreen
+      title="Vault"
+      notice={notice}
+      actions={
+        <>
+          {entries.length > 0 && (
+            <IconButton icon="search" label={searching ? 'Close search' : 'Search'} onPress={toggleSearch} />
+          )}
+          <IconButton icon="plus" kind="main" label="Add a password" onPress={() => router.push('/entry/form')} />
+        </>
       }>
       <UpdateBanner />
       {entries.length === 0 ? (
         <View style={styles.empty}>
-          <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-            Your vault is empty
-          </Text>
-          <Text style={[styles.lead, { color: theme.textSecondary }]}>
-            Add the password you use most. It takes about 20 seconds.
-          </Text>
-          <View style={styles.action}>
-            <PrimaryButton label="Add your first password" onPress={() => router.push('/entry/form')} />
-          </View>
+          <Title>Your vault is empty</Title>
+          <Body>Add the password you use most. It takes about 20 seconds.</Body>
+          <PrimaryButton label="Add your first password" onPress={() => router.push('/entry/form')} />
         </View>
       ) : (
         <>
-          <View style={[styles.search, { backgroundColor: theme.card, borderColor: theme.border }]}>
-            <Icon name="search" color={theme.textSecondary} size={20} />
-            <TextInput
-              accessibilityLabel="Search passwords"
-              placeholder="Search"
-              placeholderTextColor={theme.textSecondary}
+          {searching && (
+            <TextField
+              label="Search passwords"
               value={search}
               onChangeText={setSearch}
               autoCapitalize="none"
               autoCorrect={false}
-              style={[styles.searchInput, { color: theme.text }]}
+              autoFocus
             />
-          </View>
+          )}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
             style={styles.chipBar}
             contentContainerStyle={styles.chips}>
             <Chip label="All" selected={category == null} onPress={() => setCategory(null)} />
@@ -86,72 +88,60 @@ export default function VaultScreen() {
               <Chip key={name} label={name} selected={category === name} onPress={() => setCategory(name)} />
             ))}
           </ScrollView>
-          {shown.length === 0 && (
-            <Text style={[styles.lead, styles.none, { color: theme.textSecondary }]}>No passwords match.</Text>
-          )}
-          {shown.map((entry) => (
-            <Pressable
-              key={entry.id}
-              accessibilityRole="button"
-              accessibilityLabel={[entry.title, entry.username].filter(Boolean).join(', ')}
-              onPress={() => router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
-              style={[styles.row, { backgroundColor: theme.card, borderColor: theme.border }]}>
-              <EntryTile title={entry.title} website={entry.website} color={entry.color} icon={entry.icon} />
-              <View style={styles.grow}>
-                <Text numberOfLines={1} style={[styles.rowTitle, { color: theme.text }]}>
-                  {entry.title}
+          {fixCount > 0 && (
+            <Pressable accessibilityRole="button" onPress={() => router.navigate('/safety')}>
+              <Card style={styles.safety}>
+                <Text style={styles.toFix}>
+                  {fixCount} {fixCount === 1 ? 'password' : 'passwords'} to fix
                 </Text>
-                <Text numberOfLines={1} style={[styles.rowSub, { color: theme.textSecondary }]}>
-                  {entry.username || entry.category}
-                </Text>
-              </View>
+                <Text style={[styles.score, { color: theme.accentText }]}>Safety {report.score}</Text>
+              </Card>
             </Pressable>
-          ))}
+          )}
+          {shown.length === 0 && <Body>No passwords match.</Body>}
+          {vaultView === 'tiles' && (
+            <View style={styles.grid}>
+              {shown.map((entry) => (
+                <EntryBlock key={entry.id} entry={entry} onOpen={() => open(entry)} onCopy={() => void copy(entry)} />
+              ))}
+            </View>
+          )}
+          {vaultView === 'list' && shown.length > 0 && (
+            <Card style={styles.list}>
+              {shown.map((entry, index) => (
+                <View key={entry.id}>
+                  {index > 0 && <Divider />}
+                  <EntryRow
+                    entry={entry}
+                    detail={entry.username || entry.category}
+                    onPress={() => open(entry)}
+                    end={
+                      <IconButton
+                        icon="copy"
+                        kind="plain"
+                        label={`Copy ${entry.title} password`}
+                        onPress={() => void copy(entry)}
+                      />
+                    }
+                  />
+                </View>
+              ))}
+            </Card>
+          )}
         </>
       )}
-    </HeroScreen>
+    </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  grow: { flex: 1 },
-  heroLabel: { color: Brand.onBrandSoft, fontSize: 13 },
-  heroValue: { color: Brand.onBrand, fontSize: 26, fontWeight: '600' },
-  add: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: Brand.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  empty: { alignItems: 'center', paddingVertical: 36, paddingHorizontal: 12, gap: 12 },
-  title: { fontSize: 22, fontWeight: '600' },
-  lead: { fontSize: 15, textAlign: 'center' },
-  none: { paddingVertical: 24 },
-  action: { alignSelf: 'stretch' },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 48,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderRadius: Radius.field,
-  },
-  searchInput: { flex: 1, fontSize: 16, minHeight: 46 },
-  chipBar: { flexGrow: 0 },
-  chips: { gap: 8, alignItems: 'center' },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    minHeight: 68,
-    borderWidth: 1,
-    borderRadius: Radius.card,
-  },
-  rowTitle: { fontSize: 16, fontWeight: '600' },
-  rowSub: { fontSize: 14, marginTop: 2 },
+  empty: { paddingVertical: 28, gap: 14 },
+  // Runs to both edges of the screen, so the row can be seen to continue.
+  chipBar: { flexGrow: 0, marginHorizontal: -Spacing.lg },
+  chips: { gap: 8, paddingHorizontal: Spacing.lg },
+  safety: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 },
+  toFix: { fontSize: 16, fontWeight: '600' },
+  score: { fontSize: 16, fontWeight: '700' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  list: { paddingLeft: 14, paddingRight: 6 },
 });

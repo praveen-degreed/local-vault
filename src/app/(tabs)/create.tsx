@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { PrimaryButton, SecondaryButton } from '@/components/buttons';
+import { IconButton, PrimaryButton, SecondaryButton } from '@/components/buttons';
+import { Card, Divider, SwitchRow } from '@/components/card';
 import { StrengthMeter } from '@/components/fields';
-import { Icon } from '@/components/icon';
-import { HeroScreen } from '@/components/screen';
-import { Brand, Mono, Radius } from '@/constants/theme';
+import { TabScreen } from '@/components/screen';
+import { Text } from '@/components/text';
+import { Mono } from '@/constants/theme';
+import { useNotice } from '@/hooks/use-notice';
 import { useTheme } from '@/hooks/use-theme';
 import { copySecret } from '@/vault/clipboard';
 import {
@@ -20,10 +22,10 @@ import { usePreferences } from '@/vault/preferences';
 import { rateStrength } from '@/vault/strength';
 
 const KINDS = [
-  { key: 'upper', label: 'Capital letters (A–Z)' },
-  { key: 'lower', label: 'Small letters (a–z)' },
-  { key: 'digits', label: 'Numbers (2–9)' },
-  { key: 'symbols', label: 'Symbols (!@#$…)' },
+  { option: 'upper', label: 'Capital letters (A–Z)' },
+  { option: 'lower', label: 'Small letters (a–z)' },
+  { option: 'digits', label: 'Numbers (2–9)' },
+  { option: 'symbols', label: 'Symbols (!@#$…)' },
 ] as const;
 
 export default function CreateScreen() {
@@ -31,18 +33,13 @@ export default function CreateScreen() {
   const seconds = usePreferences().preferences.clipboardSeconds;
   const [options, setOptions] = useState<GeneratorOptions>(DEFAULT_GENERATOR);
   const [password, setPassword] = useState(() => generatePassword(DEFAULT_GENERATOR));
-  const [notice, setNotice] = useState('');
-
-  useEffect(() => {
-    if (notice === '') return;
-    const timer = setTimeout(() => setNotice(''), 3000);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const [notice, setNotice] = useNotice();
+  const block = theme.tiles[1];
 
   function change(changes: Partial<GeneratorOptions>) {
     const next = { ...options, ...changes };
     // At least one kind of character has to stay on.
-    if (!KINDS.some((kind) => next[kind.key])) return;
+    if (!KINDS.some(({ option }) => next[option])) return;
     setOptions(next);
     setPassword(generatePassword(next));
   }
@@ -53,92 +50,82 @@ export default function CreateScreen() {
   }
 
   return (
-    <HeroScreen
-      hero={
-        <View>
-          <Text style={styles.heroLabel}>Create a password</Text>
-          <View style={styles.heroRow}>
-            <Text accessibilityLabel={`Password: ${password.split('').join(' ')}`} style={styles.password}>
-              {password}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Make another"
-              onPress={() => setPassword(generatePassword(options))}
-              style={styles.refresh}>
-              <Icon name="refresh" color={Brand.onPrimary} />
-            </Pressable>
-          </View>
-        </View>
-      }>
+    <TabScreen title="Create" notice={notice}>
+      <View style={[styles.result, { backgroundColor: block.background, borderRadius: theme.radius.card }]}>
+        <Text
+          accessibilityLabel={`Password: ${password.split('').join(' ')}`}
+          style={[styles.password, { color: block.text }]}>
+          {password}
+        </Text>
+        <IconButton
+          icon="refresh"
+          label="Make another"
+          color={block.text}
+          background={block.shade}
+          onPress={() => setPassword(generatePassword(options))}
+        />
+      </View>
       <StrengthMeter strength={rateStrength(password)} />
-      <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
+      <Card>
         <View style={styles.row}>
-          <Text style={[styles.rowLabel, { color: theme.text }]}>Length</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Shorter"
+          <Text style={styles.rowLabel}>Length</Text>
+          <StepButton
+            label="Shorter"
+            sign="−"
             disabled={options.length <= MIN_LENGTH}
             onPress={() => change({ length: options.length - 1 })}
-            style={[styles.step, { borderColor: theme.border }]}>
-            <Text style={[styles.stepText, { color: theme.accentText }]}>−</Text>
-          </Pressable>
-          <Text accessibilityLabel={`${options.length} characters`} style={[styles.length, { color: theme.text }]}>
+          />
+          <Text accessibilityLabel={`${options.length} characters`} style={styles.length}>
             {options.length}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Longer"
+          <StepButton
+            label="Longer"
+            sign="+"
             disabled={options.length >= MAX_LENGTH}
             onPress={() => change({ length: options.length + 1 })}
-            style={[styles.step, { borderColor: theme.border }]}>
-            <Text style={[styles.stepText, { color: theme.accentText }]}>+</Text>
-          </Pressable>
+          />
         </View>
-        {KINDS.map((kind) => (
-          <View key={kind.key} style={[styles.row, styles.divider, { borderTopColor: theme.border }]}>
-            <Text style={[styles.rowLabel, { color: theme.text }]}>{kind.label}</Text>
-            <Switch
-              accessibilityLabel={kind.label}
-              value={options[kind.key]}
-              onValueChange={(on) => change({ [kind.key]: on })}
-              trackColor={{ true: Brand.gradientEnd, false: theme.border }}
-              thumbColor="#FFFFFF"
-            />
+        {KINDS.map(({ option, label }) => (
+          <View key={option}>
+            <Divider />
+            <SwitchRow label={label} value={options[option]} onChange={(on) => change({ [option]: on })} />
           </View>
         ))}
-      </View>
-      <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: theme.success }]}>
-        {notice}
-      </Text>
+      </Card>
       <PrimaryButton label="Copy" onPress={copy} />
       <SecondaryButton
         label="Save as a new password"
-        color={theme.accentText}
         onPress={() => router.push({ pathname: '/entry/form', params: { password } })}
       />
-    </HeroScreen>
+    </TabScreen>
+  );
+}
+
+type StepButtonProps = { label: string; sign: string; disabled: boolean; onPress: () => void };
+
+function StepButton({ label, sign, disabled, onPress }: StepButtonProps) {
+  const theme = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.step, { backgroundColor: theme.background, borderRadius: Math.min(22, theme.radius.button) }]}>
+      <Text style={[styles.sign, disabled && styles.off]}>{sign}</Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  heroLabel: { color: Brand.onBrandSoft, fontSize: 13 },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
-  password: { flex: 1, color: Brand.onBrand, fontFamily: Mono, fontSize: 22, lineHeight: 30 },
-  refresh: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: Brand.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  card: { borderWidth: 1, borderRadius: Radius.card, paddingHorizontal: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, gap: 10 },
-  divider: { borderTopWidth: 1 },
-  rowLabel: { flex: 1, fontSize: 16 },
-  step: { width: 44, height: 44, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  stepText: { fontSize: 22, fontWeight: '600' },
-  length: { fontSize: 18, fontWeight: '600', minWidth: 30, textAlign: 'center' },
-  notice: { fontSize: 14, minHeight: 20 },
+  result: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 116, padding: 20 },
+  password: { flex: 1, fontFamily: Mono, fontSize: 23, lineHeight: 31 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 66, gap: 10 },
+  rowLabel: { flex: 1, fontSize: 16, fontWeight: '600' },
+  step: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  sign: { fontSize: 22, fontWeight: '600' },
+  off: { opacity: 0.35 },
+  length: { fontSize: 20, fontWeight: '700', minWidth: 34, textAlign: 'center' },
 });

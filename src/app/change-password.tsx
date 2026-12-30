@@ -1,17 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
 
 import { PrimaryButton } from '@/components/buttons';
 import { ErrorText, PasswordField, StrengthMeter } from '@/components/fields';
 import { PlainScreen } from '@/components/plain-screen';
-import { useTheme } from '@/hooks/use-theme';
+import { Body, Title } from '@/components/text';
 import { useEntries } from '@/vault/entries-context';
 import { useVault } from '@/vault/session';
 import { findMasterPasswordProblem, rateStrength } from '@/vault/strength';
 
 export default function ChangePasswordScreen() {
-  const theme = useTheme();
   const vault = useVault();
   const { markChanged } = useEntries();
   const [current, setCurrent] = useState('');
@@ -47,13 +45,11 @@ export default function ChangePasswordScreen() {
       footer={
         <PrimaryButton label={busy ? 'Changing…' : 'Change master password'} disabled={busy || !ready} onPress={save} />
       }>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        Change master password
-      </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>
+      <Title>Change master password</Title>
+      <Body>
         Your saved passwords and your recovery code stay the same. Backup files made earlier still need the old
         master password.
-      </Text>
+      </Body>
       <PasswordField label="Current master password" value={current} onChangeText={setCurrent} />
       <PasswordField label="New master password" value={password} onChangeText={setPassword} />
       <StrengthMeter strength={rateStrength(password)} />
@@ -67,7 +63,3 @@ export default function ChangePasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '600' },
-  body: { fontSize: 16, lineHeight: 23 },
-});
