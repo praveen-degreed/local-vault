@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.9.0",
+    "date": "2026-12-30",
+    "changes": [
+      "Keep your bank cards in the vault, drawn like the real ones",
+      "Copy a card number, name or expiry date when you pay online"
+    ]
+  },
+  {
     "version": "0.8.0",
     "date": "2026-12-30",
     "changes": [

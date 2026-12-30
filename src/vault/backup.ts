@@ -1,6 +1,8 @@
+import { CARD_KINDS, type BankCard } from './bank-card';
+import type { VaultContents } from './contents';
 import { CATEGORIES, type AppLink, type Entry, type ExtraField, type PastPassword } from './entry';
 
-/** Thrown when decrypted backup contents are not a list of entries this app understands. */
+/** Thrown when decrypted backup contents are not something this app understands. */
 export class UnreadableBackupError extends Error {
   constructor(reason: string) {
     super(`The backup cannot be read: ${reason}`);
@@ -17,9 +19,11 @@ const ICON_PATTERN = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
 /**
  * The plain contents of a backup, before encryption.
  * Version 2 holds extra fields or past passwords. An app that only knows version 1 would drop them without a word, so it
- * must refuse the file; a vault with neither still writes version 1, which every app version can read.
+ * must refuse the file. Version 3 holds bank cards, for the same reason. A vault with none of these still writes
+ * version 1, which every app version can read.
  */
-export function serializeBackup(entries: Entry[], now: number): string {
+export function serializeBackup({ entries, cards }: VaultContents, now: number): string {
+  if (cards.length > 0) return JSON.stringify({ version: 3, exportedAt: now, entries, cards });
   const version = entries.some((entry) => entry.extras.length > 0 || entry.history.length > 0) ? 2 : 1;
   return JSON.stringify({ version, exportedAt: now, entries });
 }
@@ -92,24 +96,63 @@ function toEntry(value: unknown, position: number): Entry {
   };
 }
 
-/** Reads decrypted backup contents back into entries, checking every field. */
-export function parseBackup(contents: string): Entry[] {
+const CARD_TEXT_FIELDS = ['id', 'name', 'holder', 'expiry', 'code', 'notes', 'color'] as const;
+
+function toCard(value: unknown, position: number): BankCard {
+  if (typeof value !== 'object' || value === null) throw new UnreadableBackupError(`card ${position} is not a card`);
+  const raw = value as Record<string, unknown>;
+
+  for (const field of CARD_TEXT_FIELDS) {
+    if (typeof raw[field] !== 'string') throw new UnreadableBackupError(`card ${position} has no ${field}`);
+  }
+  if (typeof raw.number !== 'string' || !/^\d+$/.test(raw.number)) {
+    throw new UnreadableBackupError(`card ${position} has no number`);
+  }
+  if (!CARD_KINDS.includes(raw.kind as BankCard['kind'])) {
+    throw new UnreadableBackupError(`card ${position} is of an unknown kind`);
+  }
+  if (typeof raw.createdAt !== 'number' || typeof raw.updatedAt !== 'number') {
+    throw new UnreadableBackupError(`card ${position} has no dates`);
+  }
+  return {
+    id: raw.id as string,
+    name: raw.name as string,
+    kind: raw.kind as BankCard['kind'],
+    number: raw.number,
+    holder: raw.holder as string,
+    expiry: raw.expiry as string,
+    code: raw.code as string,
+    notes: raw.notes as string,
+    color: raw.color as string,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+  };
+}
+
+const hasSharedId = (items: { id: string }[]) => new Set(items.map(({ id }) => id)).size !== items.length;
+
+/** Reads decrypted backup contents back into what the vault held, checking every field. */
+export function parseBackup(contents: string): VaultContents {
   let parsed: unknown;
   try {
     parsed = JSON.parse(contents);
   } catch {
     throw new UnreadableBackupError('it is not valid');
   }
-  const backup = parsed as { version?: unknown; entries?: unknown };
+  const backup = parsed as { version?: unknown; entries?: unknown; cards?: unknown };
   if (typeof backup !== 'object' || backup === null) throw new UnreadableBackupError('it is not valid');
-  if (backup.version !== 1 && backup.version !== 2) throw new UnreadableBackupError('it was made by a newer version of the app');
+  if (![1, 2, 3].includes(backup.version as number)) throw new UnreadableBackupError('it was made by a newer version of the app');
   if (!Array.isArray(backup.entries)) throw new UnreadableBackupError('it has no entries');
 
   const entries = backup.entries.map((entry, index) => toEntry(entry, index + 1));
-  if (new Set(entries.map((entry) => entry.id)).size !== entries.length) {
-    throw new UnreadableBackupError('two entries share an id');
-  }
-  return entries;
+  if (hasSharedId(entries)) throw new UnreadableBackupError('two entries share an id');
+
+  // Missing in backups of a vault without cards.
+  const rawCards = backup.cards ?? [];
+  if (!Array.isArray(rawCards)) throw new UnreadableBackupError('it has unreadable cards');
+  const cards = rawCards.map((card, index) => toCard(card, index + 1));
+  if (hasSharedId(cards)) throw new UnreadableBackupError('two cards share an id');
+  return { entries, cards };
 }
 
 /** LocalVault-backup-2026-12-27.lvbackup */

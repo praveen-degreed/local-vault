@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/buttons';
 import { Chip } from '@/components/chip';
+import { ColorPicker } from '@/components/color-picker';
 import { ExtraFields } from '@/components/extra-fields';
 import { ErrorText, PasswordField, StrengthMeter, TextField } from '@/components/fields';
 import { Icon } from '@/components/icon';
@@ -102,28 +103,7 @@ export default function EntryFormScreen() {
           <Chip key={name} label={name} selected={form.category === name} onPress={() => set({ category: name })} />
         ))}
       </View>
-      <Text style={[styles.label, { color: theme.textSecondary }]}>Colour</Text>
-      <View style={styles.wrap}>
-        {swatches.map((block, index) => {
-          // A theme with fewer colours uses one for several choices. Show each once.
-          if (swatches.indexOf(block) !== index) return null;
-          const selected = swatches[getTileIndex(form)] === block;
-          return (
-            <Pressable
-              key={block.background}
-              accessibilityRole="button"
-              accessibilityLabel={`Colour ${index + 1}`}
-              accessibilityState={{ selected }}
-              onPress={() => set({ color: TILE_COLORS[index] })}
-              style={[
-                styles.swatch,
-                { backgroundColor: block.background, borderRadius: Math.min(22, theme.radius.button) },
-              ]}>
-              {selected && <Icon name="check" color={block.text} size={20} />}
-            </Pressable>
-          );
-        })}
-      </View>
+      <ColorPicker blocks={swatches} index={getTileIndex(form)} onChange={(color) => set({ color })} />
       <ErrorText message={error} />
     </PlainScreen>
   );
@@ -134,5 +114,4 @@ const styles = StyleSheet.create({
   generate: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, alignSelf: 'flex-start' },
   generateText: { fontSize: 15, fontWeight: '500' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  swatch: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

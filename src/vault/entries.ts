@@ -16,7 +16,7 @@ export type SqlDatabase = {
   withTransactionAsync(task: () => Promise<void>): Promise<void>;
 };
 
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 
 /** A row as stored: the extra fields, the history and the linked apps are kept as JSON text. */
 type EntryRow = Omit<Entry, 'extras' | 'history' | 'apps'> & { extras: string; history: string; apps: string };
@@ -61,6 +61,22 @@ export async function migrate(db: SqlDatabase): Promise<void> {
     if (version < 4) await db.execAsync("ALTER TABLE entries ADD COLUMN history TEXT NOT NULL DEFAULT '[]'");
     // Version 5 added the apps an entry is filled into.
     if (version < 5) await db.execAsync("ALTER TABLE entries ADD COLUMN apps TEXT NOT NULL DEFAULT '[]'");
+    // Version 6 added bank cards.
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS cards (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        number TEXT NOT NULL,
+        holder TEXT NOT NULL,
+        expiry TEXT NOT NULL,
+        code TEXT NOT NULL,
+        notes TEXT NOT NULL,
+        color TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+    `);
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
 }
@@ -76,7 +92,7 @@ export async function findEntry(db: SqlDatabase, id: string): Promise<Entry | nu
   return row == null ? null : toEntry(row);
 }
 
-function insertEntry(db: SqlDatabase, entry: Entry): Promise<unknown> {
+export function insertEntry(db: SqlDatabase, entry: Entry): Promise<unknown> {
   return db.runAsync(
     `INSERT INTO entries (id, title, username, password, extras, website, notes, category, color, icon, history, apps,
        created_at, updated_at)
@@ -173,14 +189,4 @@ export async function clearHistory(db: SqlDatabase, id: string): Promise<void> {
 
 export async function deleteEntry(db: SqlDatabase, id: string): Promise<void> {
   await db.runAsync('DELETE FROM entries WHERE id = ?', [id]);
-}
-
-/** Swaps the whole vault for the given entries, all or nothing. Used when restoring a backup. */
-export function replaceAllEntries(db: SqlDatabase, entries: Entry[]): Promise<void> {
-  return db.withTransactionAsync(async () => {
-    await db.runAsync('DELETE FROM entries', []);
-    for (const entry of entries) {
-      await insertEntry(db, entry);
-    }
-  });
 }

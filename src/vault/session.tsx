@@ -15,8 +15,7 @@ import {
 
 import { getWaitMs, NO_ATTEMPTS, recordFailure } from './backoff';
 import { deleteVaultDatabase, openVaultDatabase } from './database';
-import { replaceAllEntries } from './entries';
-import type { Entry } from './entry';
+import { replaceContents, type VaultContents } from './contents';
 import * as keyStore from './key-store';
 import { tryPin } from './pin';
 import { usePreferences } from './preferences';
@@ -44,10 +43,10 @@ type Session = {
   pinOn: boolean;
   /**
    * Creates the vault and opens it. The recovery code is the one already shown to the person.
-   * `entries` fills the new vault, for restoring a backup.
+   * `contents` fills the new vault, for restoring a backup.
    * `useBiometrics` also stores the fingerprint-protected key copy.
    */
-  createVault(password: string, recoveryCode: string, useBiometrics: boolean, entries?: Entry[]): Promise<void>;
+  createVault(password: string, recoveryCode: string, useBiometrics: boolean, contents?: VaultContents): Promise<void>;
   /** Encrypts backup contents with the open vault's key, for the automatic Drive backup. No password needed. */
   sealBackup(contents: string): Promise<string>;
   /** Checks the master password without changing anything. */
@@ -101,9 +100,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
-  const open = useCallback(async (key: Uint8Array, entries?: Entry[]) => {
+  const open = useCallback(async (key: Uint8Array, contents?: VaultContents) => {
     const database = await openVaultDatabase(key);
-    if (entries) await replaceAllEntries(database, entries);
+    if (contents) await replaceContents(database, contents);
     vaultKey.current = key;
     openDb.current = database;
     setDb(database);
@@ -160,7 +159,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       biometricsAvailable,
       pinOn,
 
-      async createVault(password, recoveryCode, useBiometrics, entries) {
+      async createVault(password, recoveryCode, useBiometrics, contents) {
         const created = await createVaultKey(password);
         // A PIN left behind by an erase that did not finish would wrap the old key.
         await keyStore.pinStore.clear();
@@ -173,7 +172,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         await keyStore.saveRecoveryEnvelope(recovery);
         await keyStore.saveEnvelope(created.envelope);
         await keyStore.saveAttempts(NO_ATTEMPTS);
-        await open(created.vaultKey, entries);
+        await open(created.vaultKey, contents);
       },
 
       async sealBackup(contents) {

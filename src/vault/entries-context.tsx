@@ -1,8 +1,11 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import type { BankCard, BankCardInput } from './bank-card';
 import { findBrandIcon } from './brand-icons';
+import { addCard, deleteCard, listCards, updateCard } from './cards';
+import { replaceContents, type VaultContents } from './contents';
 import { markDriveBackupPending } from './drive-pending';
-import { addEntries, addEntry, clearHistory, deleteEntry, listEntries, replaceAllEntries, setEntryApps, setEntryIcon, updateEntry } from './entries';
+import { addEntries, addEntry, clearHistory, deleteEntry, listEntries, setEntryApps, setEntryIcon, updateEntry } from './entries';
 import type { AppLink, Entry, EntryInput } from './entry';
 import { usePreferences } from './preferences';
 import { useVault } from './session';
@@ -11,7 +14,9 @@ import { fetchSiteIcon, toDataUri } from './site-icons';
 type EntriesStore = {
   /** Every entry in the open vault, alphabetical. Empty while locked. */
   entries: Entry[];
-  /** True once the open vault's entries are loaded. False while locked or still loading. */
+  /** Every bank card in the open vault, alphabetical. Empty while locked. */
+  cards: BankCard[];
+  /** True once the open vault's contents are loaded. False while locked or still loading. */
   ready: boolean;
   /** Goes up every time something a backup holds has changed. */
   revision: number;
@@ -26,8 +31,11 @@ type EntriesStore = {
   setApps(id: string, apps: AppLink[]): Promise<void>;
   /** Forgets the past passwords of an entry. */
   clearHistory(id: string): Promise<void>;
-  /** Swaps the whole vault for the given entries, all or nothing. */
-  replaceAll(entries: Entry[]): Promise<void>;
+  addCard(input: BankCardInput): Promise<void>;
+  updateCard(id: string, input: BankCardInput): Promise<void>;
+  removeCard(id: string): Promise<void>;
+  /** Swaps the whole vault for the given contents, all or nothing. */
+  replaceAll(contents: VaultContents): Promise<void>;
   /** Downloads a site icon for every entry that has neither a built-in nor a downloaded one. */
   downloadMissingIcons(): Promise<void>;
   /** Removes every downloaded icon. */
@@ -42,14 +50,19 @@ export function useEntries(): EntriesStore {
   return store;
 }
 
-/** Keeps the entry list in memory while the vault is unlocked and drops it the moment it locks. */
+async function loadContents(db: Parameters<typeof listEntries>[0]): Promise<VaultContents> {
+  return { entries: await listEntries(db), cards: await listCards(db) };
+}
+
+/** Keeps the entries and cards in memory while the vault is unlocked and drops it the moment it locks. */
 export function EntriesProvider({ children }: { children: ReactNode }) {
   const { db } = useVault();
   const { preferences } = usePreferences();
-  // Entries are remembered together with the database they came from, so a lock hides them at once.
-  const [loaded, setLoaded] = useState<{ db: unknown; entries: Entry[] }>({ db: null, entries: [] });
+  // The contents are remembered together with the database they came from, so a lock hides them at once.
+  const [loaded, setLoaded] = useState<{ db: unknown } & VaultContents>({ db: null, entries: [], cards: [] });
   const ready = db != null && loaded.db === db;
   const entries = ready ? loaded.entries : [];
+  const cards = ready ? loaded.cards : [];
   const [revision, setRevision] = useState(0);
 
   function markChanged() {
@@ -60,8 +73,8 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (db == null) return;
     let current = true;
-    void listEntries(db).then((list) => {
-      if (current) setLoaded({ db, entries: list });
+    void loadContents(db).then((contents) => {
+      if (current) setLoaded({ db, ...contents });
     });
     return () => {
       current = false;
@@ -70,7 +83,7 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
 
   async function reload() {
     const open = requireDb();
-    setLoaded({ db: open, entries: await listEntries(open) });
+    setLoaded({ db: open, ...(await loadContents(open)) });
     markChanged();
   }
 
@@ -100,6 +113,7 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
 
   const store: EntriesStore = {
     entries,
+    cards,
     ready,
     revision,
     markChanged,
@@ -119,7 +133,19 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
       downloadIconInBackground(entry);
     },
     async replaceAll(next) {
-      await replaceAllEntries(requireDb(), next);
+      await replaceContents(requireDb(), next);
+      await reload();
+    },
+    async addCard(input) {
+      await addCard(requireDb(), input);
+      await reload();
+    },
+    async updateCard(id, input) {
+      await updateCard(requireDb(), id, input);
+      await reload();
+    },
+    async removeCard(id) {
+      await deleteCard(requireDb(), id);
       await reload();
     },
     async downloadMissingIcons() {
