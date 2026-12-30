@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 import { findBrandIcon } from './brand-icons';
 import { markDriveBackupPending } from './drive-pending';
-import { addEntry, clearHistory, deleteEntry, listEntries, replaceAllEntries, setEntryApps, setEntryIcon, updateEntry } from './entries';
+import { addEntries, addEntry, clearHistory, deleteEntry, listEntries, replaceAllEntries, setEntryApps, setEntryIcon, updateEntry } from './entries';
 import type { AppLink, Entry, EntryInput } from './entry';
 import { usePreferences } from './preferences';
 import { useVault } from './session';
@@ -18,6 +18,8 @@ type EntriesStore = {
   /** Says the backup is out of date for a reason outside the entries, such as a new master password. */
   markChanged(): void;
   add(input: EntryInput): Promise<Entry>;
+  /** Adds many entries, all or nothing. */
+  addAll(inputs: EntryInput[]): Promise<void>;
   update(id: string, input: EntryInput): Promise<void>;
   remove(id: string): Promise<void>;
   /** Sets the apps an entry is filled into. */
@@ -106,6 +108,10 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
       await reload();
       downloadIconInBackground(entry);
       return entry;
+    },
+    async addAll(inputs) {
+      await addEntries(requireDb(), inputs);
+      await reload();
     },
     async update(id, input) {
       const entry = await updateEntry(requireDb(), id, input);

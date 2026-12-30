@@ -1,4 +1,5 @@
 import {
+  addEntries,
   addEntry,
   clearHistory,
   deleteEntry,
@@ -58,6 +59,22 @@ async function openMigrated(): Promise<SqlDatabase> {
   await migrate(db);
   return db;
 }
+
+describe('addEntries', () => {
+  it('adds all of them next to what is there', async () => {
+    const db = await openMigrated();
+    await addEntry(db, gmail);
+    await addEntries(db, [{ ...gmail, title: 'Netflix' }, { ...gmail, title: 'Amazon' }]);
+    expect((await listEntries(db)).map(({ title }) => title)).toEqual(['Amazon', 'Gmail', 'Netflix']);
+  });
+
+  it('adds none when one fails', async () => {
+    const db = await openMigrated();
+    const broken = { ...gmail, title: null } as unknown as EntryInput;
+    await expect(addEntries(db, [gmail, broken])).rejects.toThrow();
+    expect(await listEntries(db)).toEqual([]);
+  });
+});
 
 describe('vault entries', () => {
   it('starts empty', async () => {

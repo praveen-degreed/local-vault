@@ -43,6 +43,7 @@ function RootNavigator() {
         <Stack.Screen name="settings/protection" />
         <Stack.Screen name="settings/updates" />
         <Stack.Screen name="settings/whats-new" />
+        <Stack.Screen name="import" />
       </Stack.Protected>
     </Stack>
   );

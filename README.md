@@ -44,6 +44,7 @@ Dark mode follows the phone's setting:
 | Area | Details |
 | --- | --- |
 | Vault | Add, edit, delete and search entries (name, username, password, website, notes, category). |
+| Import | Adds the passwords from a file Chrome exported, after showing what is in it. Never changes an entry you have, and offers to delete the file. |
 | Past passwords | Changing a password keeps the old one: the last 5 of each, hidden until shown, and deletable. |
 | Several passwords | An entry can also hold named details (customer ID, account number, IFSC code) and hidden passwords (profile, transaction, PIN, or any other). |
 | Unlock | Fingerprint, an optional PIN, or the master password. Locks when you leave the app (at once, 1 or 5 minutes). |

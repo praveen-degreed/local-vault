@@ -2,7 +2,11 @@
   {
     "version": "0.8.0",
     "date": "2026-12-30",
-    "changes": ["LocalVault asks your phone for fewer permissions", "Safety fixes in the parts LocalVault is built from"]
+    "changes": [
+      "Import the passwords you saved in Chrome",
+      "LocalVault asks your phone for fewer permissions",
+      "Safety fixes in the parts LocalVault is built from"
+    ]
   },
   {
     "version": "0.7.0",
