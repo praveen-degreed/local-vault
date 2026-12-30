@@ -42,6 +42,7 @@ function RootNavigator() {
         <Stack.Screen name="settings/autofill" />
         <Stack.Screen name="settings/protection" />
         <Stack.Screen name="settings/updates" />
+        <Stack.Screen name="settings/whats-new" />
       </Stack.Protected>
     </Stack>
   );

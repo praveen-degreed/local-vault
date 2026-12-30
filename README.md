@@ -57,6 +57,7 @@ Dark mode follows the phone's setting:
 | Google Drive | Optional. The same encrypted backup, saved by itself after every change to a hidden app folder. |
 | Icons | 86 built-in brand icons. Optionally, the icon of an entry's own website (off by default). |
 | Updates | Finds new versions on GitHub and installs them, after you confirm. Automatic checks are off by default. |
+| What's new | What changed in each version, in Settings and before you update. |
 
 Not included: saving new logins from other apps, one-time codes, iPhone build.
 
@@ -220,6 +221,9 @@ The Android build is slow, so it runs only in two cases:
   publishing a release on GitHub, builds the APK as version 1.1.0 and attaches it to a
   GitHub release with that name. The tag sets the version for that build only; `app.json` in the
   repository is not changed.
+  Before publishing, add the version and its changes, in plain words, to `src/updates/changes.json`. The app shows
+  them under Settings → What's new, and CI writes them into the text of the release, where an older app reads them
+  to show what an update brings.
 - **By hand.** Actions tab → CI → "Run workflow" builds the APK and keeps it for 14 days as a workflow
   artifact.
 

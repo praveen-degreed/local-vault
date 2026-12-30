@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { Card } from '@/components/card';
+import { ChangeList } from '@/components/change-list';
 import { ErrorText } from '@/components/fields';
 import { Body, Text } from '@/components/text';
 import { UPDATES_SUPPORTED, useUpdates } from '@/updates/updates-context';
@@ -35,6 +36,7 @@ export function UpdateBanner() {
         <Text accessibilityRole="header" style={styles.title}>
           Version {update.version} is available
         </Text>
+        {update.changes != null && update.changes.length > 0 && <ChangeList changes={update.changes} />}
         <Body>Your passwords stay where they are. Android asks you to confirm.</Body>
         <UpdateAction />
         {progress == null && (

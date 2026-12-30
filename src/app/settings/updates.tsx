@@ -1,7 +1,9 @@
 import * as Application from 'expo-application';
 import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
 import { Card, Divider, LinkRow, SwitchRow } from '@/components/card';
+import { ChangeList } from '@/components/change-list';
 import { PlainScreen } from '@/components/plain-screen';
 import { Body, Title } from '@/components/text';
 import { UpdateAction } from '@/components/update-banner';
@@ -28,6 +30,11 @@ export default function UpdatesScreen() {
       {update != null && (
         <>
           <Body>Version {update.version} is available. Your passwords stay where they are.</Body>
+          {update.changes != null && update.changes.length > 0 && (
+            <Card style={styles.changes}>
+              <ChangeList changes={update.changes} />
+            </Card>
+          )}
           <UpdateAction />
         </>
       )}
@@ -51,3 +58,7 @@ export default function UpdatesScreen() {
     </PlainScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  changes: { paddingVertical: 18 },
+});

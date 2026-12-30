@@ -128,8 +128,11 @@ jobs:
           apk="LocalVault-$TAG$SUFFIX.apk"
           mv LocalVault.apk "$apk"
           # A release made on GitHub already exists for this tag; one made by pushing a tag does not.
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "$apk" --clobber
-          else
-            gh release create "$TAG" "$apk" --title "LocalVault $TAG" --notes "Built and signed by CI."
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --title "LocalVault $TAG" --notes "Built and signed by CI."
           fi
+          # The text goes first: the app offers the update as soon as the APK is there, and shows what is new.
+          gh release view "$TAG" --json body --jq .body > written.md
+          node scripts/release-notes.mjs "$TAG" < written.md > notes.md
+          gh release edit "$TAG" --notes-file notes.md
+          gh release upload "$TAG" "$apk" --clobber

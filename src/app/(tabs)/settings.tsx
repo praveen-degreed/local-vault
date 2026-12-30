@@ -45,6 +45,14 @@ export default function SettingsScreen() {
           opens
           onPress={() => router.push('/settings/appearance')}
         />
+        <Divider />
+        <LinkRow
+          icon="star"
+          label="What’s new"
+          hint="What changed in each version"
+          opens
+          onPress={() => router.push('/settings/whats-new')}
+        />
       </Card>
       <Card>
         <LinkRow

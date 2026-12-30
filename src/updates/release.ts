@@ -9,6 +9,8 @@ export type Update = {
   url: string;
   /** Size of the download in bytes. */
   size: number;
+  /** What is new, one line each. Missing from one that was found by an app older than 0.7. */
+  changes?: string[];
 };
 
 const TIMEOUT_MS = 10_000;
@@ -22,7 +24,23 @@ export function parseReleaseTag(tag: string): { version: string; build: number }
   return { version: `${major}.${minor}.${patch}`, build: major * 10000 + minor * 100 + patch };
 }
 
-type Release = { tag_name?: string; assets?: { name: string; size: number; browser_download_url: string }[] };
+const MAX_CHANGES = 12;
+const MAX_CHANGE_LENGTH = 200;
+
+/** The list under "What's new" in the text of a release, as scripts/release-notes.mjs writes it. */
+export function readChanges(text: string): string[] {
+  const lines = text.split(/\r?\n/).map((line) => line.trim());
+  const start = lines.indexOf("## What's new");
+  if (start === -1) return [];
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => line.startsWith('#'));
+  return (end === -1 ? rest : rest.slice(0, end))
+    .filter((line) => line.startsWith('- '))
+    .slice(0, MAX_CHANGES)
+    .map((line) => line.slice(2, 2 + MAX_CHANGE_LENGTH));
+}
+
+type Release = { tag_name?: string; body?: string | null; assets?: { name: string; size: number; browser_download_url: string }[] };
 
 /**
  * The update a release offers over the installed build, or null when it is not newer. A release also
@@ -34,7 +52,7 @@ export function getUpdate(release: Release, installedBuild: number): Update | nu
   if (parsed == null || parsed.build <= installedBuild) return null;
   const url = `https://github.com/${RELEASE_REPO}/releases/download/${tag}/LocalVault-${tag}.apk`;
   const asset = release.assets?.find((file) => file.browser_download_url === url);
-  return asset ? { ...parsed, url, size: asset.size } : null;
+  return asset ? { ...parsed, url, size: asset.size, changes: readChanges(release.body ?? '') } : null;
 }
 
 /** Asks GitHub for the newest release. Throws when GitHub cannot be reached or does not answer properly. */
