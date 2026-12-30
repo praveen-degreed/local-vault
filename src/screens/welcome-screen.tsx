@@ -1,54 +1,34 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet } from 'react-native';
 
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
-import { Brand, Colors, Spacing } from '@/constants/theme';
-import { useIsDark } from '@/hooks/use-theme';
+import { KeyholeArt } from '@/components/keyhole-art';
+import { PlainScreen } from '@/components/plain-screen';
+import { Body, Text } from '@/components/text';
+import { useTheme } from '@/hooks/use-theme';
 
 export function WelcomeScreen() {
-  const dark = useIsDark();
-  const end = dark ? Colors.dark.background : '#075A70';
+  const theme = useTheme();
 
   return (
-    <LinearGradient colors={[Brand.gradientStart, Brand.gradientEnd, end]} style={styles.fill}>
-      <StatusBar style="light" />
-      <SafeAreaView style={styles.content}>
-        <View style={styles.badge}>
-          <Image source={require('../../assets/images/brand-mark.png')} style={styles.mark} />
-        </View>
-        <Text accessibilityRole="header" style={styles.headline}>
-          Your keys.{'\n'}Your phone.{'\n'}Nobody else.
-        </Text>
-        <Text style={styles.lead}>
-          LocalVault keeps every password on this device. No account needed, and a cloud backup only if you
-          choose one.
-        </Text>
-        <View style={styles.actions}>
+    <PlainScreen
+      top={<KeyholeArt />}
+      footer={
+        <>
           <PrimaryButton label="Create my vault" onPress={() => router.push('/setup')} />
           <SecondaryButton label="Restore a backup (file or Google Drive)" onPress={() => router.push('/restore')} />
-        </View>
-      </SafeAreaView>
-    </LinearGradient>
+        </>
+      }>
+      <Text accessibilityRole="header" style={[styles.headline, { fontWeight: theme.titleWeight }]}>
+        Your keys.{'\n'}Your phone.{'\n'}Nobody else.
+      </Text>
+      <Body>
+        LocalVault keeps every password on this device. No account needed, and a cloud backup only if you choose one.
+      </Body>
+    </PlainScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  content: { flex: 1, paddingHorizontal: Spacing.xl, paddingBottom: Spacing.xl },
-  badge: {
-    width: 64,
-    height: 64,
-    borderRadius: 18,
-    backgroundColor: 'rgba(7,18,24,0.35)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 48,
-  },
-  mark: { width: 38, height: 38 },
-  headline: { color: Brand.onBrand, fontSize: 40, lineHeight: 48, fontWeight: '600', marginTop: 24 },
-  lead: { color: Brand.onBrandSoft, fontSize: 16, lineHeight: 23, marginTop: 14 },
-  actions: { marginTop: 'auto', gap: Spacing.md },
+  headline: { fontSize: 40, lineHeight: 44, letterSpacing: -0.8 },
 });

@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { PasswordField, TextField } from '@/components/fields';
-import { Radius } from '@/constants/theme';
+import { Text } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { EXTRA_FIELD_CHOICES, type ExtraField } from '@/vault/entry';
 
@@ -22,7 +22,7 @@ export function ExtraFields({ extras, onChange }: Props) {
       {extras.map((extra, index) => {
         const name = extra.name.trim() || (extra.secret ? 'Other password' : 'Other detail');
         return (
-          <View key={index} style={[styles.card, { borderColor: theme.border }]}>
+          <View key={index} style={[styles.card, { borderColor: theme.border, borderRadius: theme.radius.card }]}>
             <TextField
               label={`Name of extra ${index + 1}`}
               value={extra.name}
@@ -64,8 +64,8 @@ export function ExtraFields({ extras, onChange }: Props) {
 
 const styles = StyleSheet.create({
   group: { gap: 12 },
-  card: { borderWidth: 1, borderRadius: Radius.card, padding: 12, gap: 12 },
-  label: { fontSize: 13 },
+  card: { borderWidth: 1, padding: 14, gap: 12 },
+  label: { fontSize: 14 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   remove: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   removeText: { fontSize: 15, fontWeight: '500' },

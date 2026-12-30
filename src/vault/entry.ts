@@ -1,7 +1,25 @@
 export const CATEGORIES = ['Bank', 'Work', 'Social', 'Home'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export const TILE_COLORS = ['#B5341F', '#1F6FBF', '#B53A6A', '#8A4BB8', '#177A5B', '#9A5B0C'] as const;
+/** The colours an entry can have, as saved. How each one looks is up to the theme. */
+export const TILE_COLORS = ['#FF8A3D', '#2447D8', '#FF9EC4', '#6B3FD4', '#5FD3A6', '#FFD23F'] as const;
+
+/** The same colours as saved before version 0.7, in the same order. */
+const OLD_TILE_COLORS = ['#B5341F', '#1F6FBF', '#B53A6A', '#8A4BB8', '#177A5B', '#9A5B0C'];
+const OLD_DEFAULT = OLD_TILE_COLORS[1];
+
+/**
+ * Which of `TILE_COLORS` an entry has. The old blue was what nearly every entry got without anyone choosing it, so
+ * those get a colour from their name instead. Otherwise the whole vault would be one colour.
+ */
+export function getTileIndex({ color, title }: Pick<EntryInput, 'color' | 'title'>): number {
+  const index = (TILE_COLORS as readonly string[]).indexOf(color);
+  if (index !== -1) return index;
+  const oldIndex = OLD_TILE_COLORS.indexOf(color);
+  if (oldIndex !== -1 && color !== OLD_DEFAULT) return oldIndex;
+  const sum = [...title.trim().toLowerCase()].reduce((total, letter) => total + letter.charCodeAt(0), 0);
+  return sum % TILE_COLORS.length;
+}
 
 /**
  * Something more an account needs than one username and password. Banks have many: a customer ID and an

@@ -1,13 +1,14 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SecondaryButton } from '@/components/buttons';
-import { EntryTile } from '@/components/entry-tile';
+import { Card, Divider } from '@/components/card';
+import { EntryRow } from '@/components/entry-row';
 import { ErrorText, TextField } from '@/components/fields';
 import { PlainScreen } from '@/components/plain-screen';
-import { Radius } from '@/constants/theme';
+import { Body, Text, Title } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { UnlockScreen } from '@/screens/unlock-screen';
 import { EntriesProvider, useEntries } from '@/vault/entries-context';
@@ -52,13 +53,11 @@ function AutofillScreen({ target }: { target: FillTarget }) {
   if (status === 'locked') return <UnlockScreen fillInto={getTargetName(target)} />;
   if (status === 'new') {
     return (
-      <PlainScreen footer={<SecondaryButton label="Close" color={theme.accentText} onPress={close} />}>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-          No vault yet
-        </Text>
-        <Text style={[styles.body, { color: theme.textSecondary }]}>
+      <PlainScreen footer={<SecondaryButton label="Close" onPress={close} />}>
+        <Title>No vault yet</Title>
+        <Body>
           Open LocalVault and create your vault first. Then it can fill in your logins.
-        </Text>
+        </Body>
       </PlainScreen>
     );
   }
@@ -120,64 +119,48 @@ function ChooseLogin({ target }: { target: FillTarget }) {
     ]);
   }
 
-  const row = (entry: Entry, onPress: () => void) => (
-    <Pressable
-      key={entry.id}
-      accessibilityRole="button"
-      accessibilityLabel={`${entry.title}, ${entry.username}`}
-      onPress={onPress}
-      style={[styles.row, { backgroundColor: theme.card, borderColor: theme.border }]}>
-      <EntryTile title={entry.title} website={entry.website} color={entry.color} icon={entry.icon} />
-      <View style={styles.grow}>
-        <Text style={[styles.name, { color: theme.text }]}>{entry.title}</Text>
-        {entry.username !== '' && <Text style={{ color: theme.textSecondary }}>{entry.username}</Text>}
-      </View>
-    </Pressable>
-  );
+  const list = (group: Entry[], onPress: (entry: Entry) => void) =>
+    group.length > 0 && (
+      <Card style={styles.list}>
+        {group.map((entry, index) => (
+          <View key={entry.id}>
+            {index > 0 && <Divider />}
+            <EntryRow entry={entry} detail={entry.username} onPress={() => onPress(entry)} />
+          </View>
+        ))}
+      </Card>
+    );
 
   // The one login is on its way to the other app; showing the list for a moment would only flicker.
   if (only != null && error === '') return <View style={{ flex: 1, backgroundColor: theme.background }} />;
 
   return (
-    <PlainScreen footer={<SecondaryButton label="Cancel" color={theme.accentText} onPress={close} />}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        {matches.length > 0 ? `Choose a login for ${place}` : `No login saved for ${place}`}
-      </Text>
+    <PlainScreen footer={<SecondaryButton label="Cancel" onPress={close} />}>
+      <Title>{matches.length > 0 ? `Choose a login for ${place}` : `No login saved for ${place}`}</Title>
       {insecure && (
         <Text style={[styles.body, { color: theme.danger }]}>
           This page is not encrypted, so others on the network could read the password you fill in.
         </Text>
       )}
       <ErrorText message={error} />
-      {matches.map((entry) => row(entry, () => void fill(entry)))}
-      <Text accessibilityRole="header" style={[styles.heading, { color: theme.text }]}>
+      {list(matches, (entry) => void fill(entry))}
+      <Text accessibilityRole="header" style={[styles.heading]}>
         Use another entry
       </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>
+      <Body>
         {target.kind === 'site'
           ? 'Only entries without a website are listed. A login saved for another website is never offered here.'
           : 'LocalVault remembers your choice for this app.'}
-      </Text>
+      </Body>
       <TextField label="Search" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />
-      {others.map((entry) => row(entry, () => confirmConnect(entry)))}
-      {others.length === 0 && <Text style={[styles.body, { color: theme.textSecondary }]}>Nothing to show.</Text>}
+      {list(others, confirmConnect)}
+      {others.length === 0 && <Body>Nothing to show.</Body>}
     </PlainScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 24, lineHeight: 30, fontWeight: '600' },
-  heading: { fontSize: 17, fontWeight: '600', marginTop: 10 },
-  body: { fontSize: 15, lineHeight: 21 },
-  grow: { flex: 1 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    minHeight: 68,
-    borderWidth: 1,
-    borderRadius: Radius.card,
-  },
-  name: { fontSize: 16, fontWeight: '600' },
+  heading: { fontSize: 19, fontWeight: '700', marginTop: 10 },
+  body: { fontSize: 16, lineHeight: 23 },
+  list: { paddingLeft: 14 },
 });

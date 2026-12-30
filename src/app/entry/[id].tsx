@@ -1,66 +1,76 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PrimaryButton, SecondaryButton } from '@/components/buttons';
-import { EntryTile } from '@/components/entry-tile';
-import { Icon } from '@/components/icon';
+import { IconButton, PrimaryButton, SecondaryButton } from '@/components/buttons';
+import { Card } from '@/components/card';
+import { EntryMark } from '@/components/entry-tile';
 import { PlainScreen } from '@/components/plain-screen';
-import { Mono, Radius } from '@/constants/theme';
+import { Body, Text } from '@/components/text';
+import { Mono, Spacing, type Block } from '@/constants/theme';
+import { useNotice } from '@/hooks/use-notice';
 import { useTheme } from '@/hooks/use-theme';
 import { copySecret } from '@/vault/clipboard';
 import { useEntries } from '@/vault/entries-context';
+import { getTileIndex, type Entry } from '@/vault/entry';
+import { describeAge, getPasswordChangedAt } from '@/vault/history';
 import { usePreferences } from '@/vault/preferences';
+import { rateStrength } from '@/vault/strength';
 
 export default function EntryScreen() {
-  const theme = useTheme();
-  const seconds = usePreferences().preferences.clipboardSeconds;
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { entries, remove, setApps, clearHistory } = useEntries();
-  /** Which password is readable. Showing one hides the others. */
-  const [shownKey, setShownKey] = useState<string | null>(null);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [notice, setNotice] = useState('');
-
-  const entry = entries.find((candidate) => candidate.id === id);
-
-  useEffect(() => {
-    if (notice === '') return;
-    const timer = setTimeout(() => setNotice(''), 3000);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const entry = useEntries().entries.find((candidate) => candidate.id === id);
 
   if (entry == null) {
     return (
       <PlainScreen onBack={() => router.back()}>
-        <Text style={[styles.value, { color: theme.textSecondary }]}>This password is no longer in the vault.</Text>
+        <Body>This password is no longer in the vault.</Body>
       </PlainScreen>
     );
   }
+
+  return <EntryDetails entry={entry} />;
+}
+
+function EntryDetails({ entry }: { entry: Entry }) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const seconds = usePreferences().preferences.clipboardSeconds;
+  const { remove, setApps, clearHistory } = useEntries();
+  /** Which password is readable. Showing one hides the others. */
+  const [shownKey, setShownKey] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [now] = useState(() => Date.now());
+  const [notice, setNotice] = useNotice();
+
+  const hero = theme.tiles[getTileIndex(entry)];
+  const strength = rateStrength(entry.password);
 
   async function copy(label: string, text: string) {
     await copySecret(text, seconds);
     setNotice(`${label} copied. The clipboard clears in ${seconds} seconds.`);
   }
 
-  function confirmDelete(title: string, entryId: string) {
-    Alert.alert(`Delete ${title}?`, 'This password will be removed from the vault. This cannot be undone.', [
+  function confirmDelete() {
+    Alert.alert(`Delete ${entry.title}?`, 'This password will be removed from the vault. This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
           router.back();
-          await remove(entryId);
+          await remove(entry.id);
         },
       },
     ]);
   }
 
-  function confirmClearHistory(entryId: string) {
+  function confirmClearHistory() {
     Alert.alert('Delete the past passwords?', 'The current passwords stay. This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => void clearHistory(entryId) },
+      { text: 'Delete', style: 'destructive', onPress: () => void clearHistory(entry.id) },
     ]);
   }
 
@@ -69,134 +79,177 @@ export default function EntryScreen() {
     const key = options.key ?? label;
     const shown = shownKey === key;
     return (
-      <View key={key} style={[styles.field, { backgroundColor: theme.card, borderColor: theme.border }]}>
+      <Card key={key} style={styles.field}>
         <View style={styles.grow}>
           <Text style={[styles.label, { color: theme.textSecondary }]}>{label}</Text>
-          <Text selectable={!options.secret} style={[styles.value, { color: theme.text }, options.secret && styles.mono]}>
+          <Text selectable={!options.secret} style={[styles.value, options.secret && styles.mono]}>
             {options.secret && !shown ? '•'.repeat(12) : value}
           </Text>
         </View>
         {options.secret && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${shown ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
+          <IconButton
+            icon="eye"
+            kind="plain"
+            label={`${shown ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
             onPress={() => setShownKey(shown ? null : key)}
-            style={styles.iconButton}>
-            <Icon name="eye" color={theme.accentText} />
-          </Pressable>
+          />
         )}
         {options.copy && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Copy ${label.toLowerCase()}`}
-            onPress={() => copy(label, value)}
-            style={styles.iconButton}>
-            <Icon name="copy" color={theme.accentText} />
-          </Pressable>
+          <IconButton
+            icon="copy"
+            kind="plain"
+            label={`Copy ${label.toLowerCase()}`}
+            onPress={() => void copy(label, value)}
+          />
         )}
-      </View>
+      </Card>
     );
   };
 
   return (
-    <PlainScreen
-      onBack={() => router.back()}
-      footer={
-        <>
-          <PrimaryButton
-            label="Edit"
-            onPress={() => router.push({ pathname: '/entry/form', params: { id: entry.id } })}
-          />
-          <SecondaryButton
-            label="Delete"
-            color={theme.danger}
-            onPress={() => confirmDelete(entry.title, entry.id)}
-          />
-        </>
-      }>
-      <View style={styles.header}>
-        <EntryTile title={entry.title} website={entry.website} color={entry.color} icon={entry.icon} size={56} />
-        <View style={styles.grow}>
-          <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+      <StatusBar style={hero.onDark ? 'light' : 'dark'} />
+      <ScrollView>
+        <View
+          style={[
+            styles.hero,
+            {
+              paddingTop: insets.top + Spacing.sm,
+              backgroundColor: hero.background,
+              borderBottomLeftRadius: theme.radius.header,
+              borderBottomRightRadius: theme.radius.header,
+            },
+          ]}>
+          <View style={styles.ghost} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+            <EntryMark entry={entry} size={170} color={hero.shade} />
+          </View>
+          <View style={styles.bar}>
+            <IconButton
+              icon="back"
+              label="Back"
+              color={hero.text}
+              background={hero.shade}
+              onPress={() => router.back()}
+            />
+            <IconButton
+              icon="edit"
+              label="Edit"
+              color={hero.text}
+              background={hero.shade}
+              onPress={() => router.push({ pathname: '/entry/form', params: { id: entry.id } })}
+            />
+          </View>
+          <Text style={[styles.category, { color: hero.text }]}>{entry.category}</Text>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: hero.text, fontWeight: theme.titleWeight }]}>
             {entry.title}
           </Text>
-          <Text style={[styles.label, { color: theme.textSecondary }]}>{entry.category}</Text>
         </View>
-      </View>
-      {field('Username', entry.username, { copy: true })}
-      {field('Password', entry.password, { secret: true, copy: true })}
-      {entry.extras.map((extra, index) =>
-        field(extra.name, extra.value, { secret: extra.secret, copy: true, key: `extra-${index}` }),
-      )}
-      {field('Website', entry.website)}
-      {field('Notes', entry.notes)}
-      {entry.apps.map((app) => (
-        <View
-          key={`${app.packageName} ${app.signer}`}
-          style={[styles.field, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <View style={styles.grow}>
-            <Text style={[styles.label, { color: theme.textSecondary }]}>Fills in the app</Text>
-            <Text style={[styles.value, { color: theme.text }]}>{app.name}</Text>
+        <View style={styles.content}>
+          {field('Username', entry.username, { copy: true })}
+          {field('Password', entry.password, { secret: true, copy: true })}
+          <View style={styles.stats}>
+            <Stat label="Strength" value={strength.label} block={strength.score >= 3 ? theme.good : theme.attention} />
+            <Stat
+              label="Last changed"
+              value={describeAge(getPasswordChangedAt(entry), now)}
+              block={{ background: theme.card, text: theme.text }}
+            />
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Stop filling in ${app.name}`}
-            onPress={() => void setApps(entry.id, entry.apps.filter((other) => other !== app))}
-            style={styles.textButton}>
-            <Text style={[styles.linkText, { color: theme.danger }]}>Remove</Text>
-          </Pressable>
+          {entry.extras.map((extra, index) =>
+            field(extra.name, extra.value, { secret: extra.secret, copy: true, key: `extra-${index}` }),
+          )}
+          {field('Website', entry.website)}
+          {field('Notes', entry.notes)}
+          {entry.apps.map((app) => (
+            <Card key={`${app.packageName} ${app.signer}`} style={styles.field}>
+              <View style={styles.grow}>
+                <Text style={[styles.label, { color: theme.textSecondary }]}>Fills in the app</Text>
+                <Text style={styles.value}>{app.name}</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Stop filling in ${app.name}`}
+                onPress={() => void setApps(entry.id, entry.apps.filter((other) => other !== app))}
+                style={styles.remove}>
+                <Text style={[styles.linkText, { color: theme.danger }]}>Remove</Text>
+              </Pressable>
+            </Card>
+          ))}
+          {entry.history.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: historyOpen }}
+              onPress={() => setHistoryOpen(!historyOpen)}
+              style={styles.link}>
+              <Text style={[styles.linkText, { color: theme.accentText }]}>
+                {historyOpen ? 'Hide past passwords' : `Past passwords (${entry.history.length})`}
+              </Text>
+            </Pressable>
+          )}
+          {historyOpen &&
+            entry.history.map((past, index) =>
+              field(`${past.name} until ${new Date(past.replacedAt).toLocaleDateString()}`, past.value, {
+                secret: true,
+                copy: true,
+                key: `past-${index}`,
+              }),
+            )}
+          {historyOpen && entry.history.length > 0 && (
+            <Pressable accessibilityRole="button" onPress={confirmClearHistory} style={styles.link}>
+              <Text style={[styles.linkText, { color: theme.danger }]}>Delete past passwords</Text>
+            </Pressable>
+          )}
+          <SecondaryButton label="Delete" color={theme.danger} onPress={confirmDelete} />
         </View>
-      ))}
-      {entry.history.length > 0 && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: historyOpen }}
-          onPress={() => setHistoryOpen(!historyOpen)}
-          style={styles.link}>
-          <Text style={[styles.linkText, { color: theme.accentText }]}>
-            {historyOpen ? 'Hide past passwords' : `Past passwords (${entry.history.length})`}
-          </Text>
-        </Pressable>
-      )}
-      {historyOpen &&
-        entry.history.map((past, index) =>
-          field(`${past.name} until ${new Date(past.replacedAt).toLocaleDateString()}`, past.value, {
-            secret: true,
-            copy: true,
-            key: `past-${index}`,
-          }),
-        )}
-      {historyOpen && entry.history.length > 0 && (
-        <Pressable accessibilityRole="button" onPress={() => confirmClearHistory(entry.id)} style={styles.link}>
-          <Text style={[styles.linkText, { color: theme.danger }]}>Delete past passwords</Text>
-        </Pressable>
-      )}
-      <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: theme.success }]}>
-        {notice}
-      </Text>
-    </PlainScreen>
+      </ScrollView>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.lg }]}>
+        {/* Always there, so a screen reader notices when the text changes. */}
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[styles.notice, { color: theme.success }, notice === '' && styles.noNotice]}>
+          {notice}
+        </Text>
+        <PrimaryButton label="Copy password" icon="copy" onPress={() => void copy('Password', entry.password)} />
+      </View>
+    </View>
+  );
+}
+
+type StatProps = { label: string; value: string; block: Pick<Block, 'background' | 'text'> };
+
+function Stat({ label, value, block }: StatProps) {
+  const theme = useTheme();
+
+  return (
+    <View accessible style={[styles.stat, { backgroundColor: block.background, borderRadius: theme.radius.card }]}>
+      <Text style={[styles.label, { color: block.text }]}>{label}</Text>
+      <Text style={[styles.statValue, { color: block.text }]}>{value}</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 6 },
+  screen: { flex: 1 },
+  hero: { minHeight: 250, paddingHorizontal: Spacing.xl, paddingBottom: Spacing.xxl, overflow: 'hidden' },
+  ghost: { position: 'absolute', right: -24, bottom: -20 },
+  bar: { flexDirection: 'row', justifyContent: 'space-between' },
+  category: { marginTop: 'auto', paddingTop: Spacing.xxl, fontSize: 16, fontWeight: '500' },
+  title: { fontSize: 42, lineHeight: 48, letterSpacing: -0.8 },
+  content: { padding: Spacing.lg, gap: Spacing.md },
   grow: { flex: 1 },
-  title: { fontSize: 24, fontWeight: '600' },
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: 14,
-    paddingVertical: 10,
-    minHeight: 64,
-    borderWidth: 1,
-    borderRadius: Radius.card,
-  },
-  label: { fontSize: 13 },
-  value: { fontSize: 16, lineHeight: 22, marginTop: 2 },
-  mono: { fontFamily: Mono },
-  iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  textButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14 },
+  field: { flexDirection: 'row', alignItems: 'center', minHeight: 74, paddingRight: 6, paddingVertical: 12 },
+  label: { fontSize: 14 },
+  value: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  mono: { fontFamily: Mono, fontWeight: '400' },
+  stats: { flexDirection: 'row', gap: Spacing.md },
+  stat: { flex: 1, minHeight: 88, padding: 18, justifyContent: 'space-between' },
+  statValue: { fontSize: 20, fontWeight: '700' },
+  remove: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14 },
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  linkText: { fontSize: 15, fontWeight: '500' },
-  notice: { fontSize: 14, minHeight: 20 },
+  linkText: { fontSize: 16, fontWeight: '600' },
+  footer: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, gap: Spacing.sm },
+  notice: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
+  noNotice: { height: 0 },
 });

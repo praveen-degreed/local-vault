@@ -2,6 +2,18 @@ import type { ColorValue } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 const shapes = {
+  next: <Path d="M9 6l6 6-6 6" />,
+  fingerprint: (
+    <Path d="M5 14v-2a7 7 0 0 1 14 0v3M8.5 19c-.6-2-.8-4-.8-7a4.3 4.3 0 0 1 8.6 0c0 3 0 5-.6 7.500M12 12v3c0 2-.1 3.5-.6 5.5" />
+  ),
+  cloud: <Path d="M7 18a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 9.5 4.3 4.3 0 0 1 17 18z" />,
+  look: (
+    <>
+      <Circle cx={12} cy={12} r={8.5} />
+      <Path d="M12 3.500v17M12 7.500h7M12 12h8.500M12 16.500h7" />
+    </>
+  ),
+  trash: <Path d="M5 7h14M10 4h4M7 7l1 13h8l1-13M10 11v5M14 11v5" />,
   back: <Path d="M15 6l-6 6 6 6" />,
   plus: <Path d="M12 5v14M5 12h14" />,
   check: <Path d="M5 12l5 5 9-10" />,
@@ -9,7 +21,6 @@ const shapes = {
   edit: <Path d="M4 20h4L19 9l-4-4L4 16z" />,
   download: <Path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
   file: <Path d="M6 3h8l4 4v14H6zM14 3v4h4" />,
-  home: <Path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" />,
   face: (
     <Path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 10v1M15 10v1M9 15c1.5 1.5 4.5 1.5 6 0" />
   ),

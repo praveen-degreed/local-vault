@@ -1,8 +1,8 @@
-import { Colors, type Theme } from '@/constants/theme';
+import { THEMES, type Theme } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export function useTheme(): Theme {
-  return Colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  return THEMES.colour[useIsDark() ? 'dark' : 'light'];
 }
 
 export function useIsDark(): boolean {

@@ -1,4 +1,4 @@
-import type { EntryInput, PastPassword } from './entry';
+import type { Entry, EntryInput, PastPassword } from './entry';
 
 /** Past passwords kept per password name, newest first. Banks that forbid reuse look back three to five. */
 export const HISTORY_LIMIT = 5;
@@ -27,4 +27,26 @@ export function recordChanges(before: Passwords, after: Passwords, history: Past
     counts.set(name, count);
     return count <= HISTORY_LIMIT;
   });
+}
+
+/** When the main password was last replaced, or when the entry was made if it never was. */
+export function getPasswordChangedAt({ history, createdAt }: Pick<Entry, 'history' | 'createdAt'>): number {
+  return history.find((past) => past.name === MAIN_PASSWORD_NAME)?.replacedAt ?? createdAt;
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+const UNITS = [
+  { name: 'year', days: 365 },
+  { name: 'month', days: 30 },
+  { name: 'week', days: 7 },
+  { name: 'day', days: 1 },
+];
+
+/** How long ago something happened, in the largest unit that fits: "Today", "3 weeks ago". */
+export function describeAge(at: number, now: number): string {
+  const days = Math.floor((now - at) / DAY);
+  const unit = UNITS.find((candidate) => days >= candidate.days);
+  if (unit == null) return 'Today';
+  const count = Math.floor(days / unit.days);
+  return `${count} ${unit.name}${count === 1 ? '' : 's'} ago`;
 }

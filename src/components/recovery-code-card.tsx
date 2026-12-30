@@ -1,58 +1,29 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
-import { Icon } from '@/components/icon';
-import { Mono, Radius } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Card } from '@/components/card';
+import { Text } from '@/components/text';
+import { TickRow } from '@/components/tick-row';
+import { Mono } from '@/constants/theme';
 
 type Props = { code: string; saved: boolean; onSavedChange: (saved: boolean) => void };
 
 /** Shows a recovery code in groups of four, with the "I have written it down" tick box. */
 export function RecoveryCodeCard({ code, saved, onSavedChange }: Props) {
-  const theme = useTheme();
-
   return (
     <>
-      <View
-        accessible
-        accessibilityLabel={`Recovery code: ${code.split('').join(' ')}`}
-        style={[styles.codeBox, { backgroundColor: theme.card, borderColor: theme.border }]}>
+      <Card spokenLabel={`Recovery code: ${code.split('').join(' ')}`} style={styles.code}>
         {code.split('-').map((group, index) => (
-          <Text key={index} style={[styles.codeGroup, { color: theme.text }]}>
+          <Text key={index} style={styles.group}>
             {group}
           </Text>
         ))}
-      </View>
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: saved }}
-        onPress={() => onSavedChange(!saved)}
-        style={[styles.tickRow, { backgroundColor: theme.card, borderColor: theme.border }]}>
-        <View
-          style={[
-            styles.tick,
-            { borderColor: theme.accentText, backgroundColor: saved ? theme.accentText : 'transparent' },
-          ]}>
-          {saved && <Icon name="check" color={theme.background} size={18} />}
-        </View>
-        <Text style={[styles.tickLabel, { color: theme.text }]}>I have written the code down.</Text>
-      </Pressable>
+      </Card>
+      <TickRow label="I have written the code down." checked={saved} onChange={onSavedChange} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  codeBox: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    columnGap: 22,
-    rowGap: 12,
-    padding: 18,
-    borderWidth: 1,
-    borderRadius: Radius.card,
-  },
-  codeGroup: { fontFamily: Mono, fontSize: 22, letterSpacing: 2, width: '40%', textAlign: 'center' },
-  tickRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 1, borderRadius: Radius.card },
-  tick: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  tickLabel: { flex: 1, fontSize: 15, lineHeight: 21 },
+  code: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 22, rowGap: 12, paddingVertical: 20 },
+  group: { fontFamily: Mono, fontSize: 22, letterSpacing: 2, width: '40%', textAlign: 'center' },
 });
