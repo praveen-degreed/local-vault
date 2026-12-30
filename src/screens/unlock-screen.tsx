@@ -16,7 +16,12 @@ function formatWait(ms: number): string {
   return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
 
-export function UnlockScreen() {
+type Props = {
+  /** Where a login is about to be filled in. Given by the autofill screen, which has no other screens to go to. */
+  fillInto?: string;
+};
+
+export function UnlockScreen({ fillInto }: Props) {
   const theme = useTheme();
   const vault = useVault();
   const [password, setPassword] = useState('');
@@ -34,6 +39,13 @@ export function UnlockScreen() {
   useEffect(() => {
     void vault.getUnlockWaitMs().then(startWait);
     // Only on first show: the wait is then tracked from the unlock results.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    // The person just tapped "Fill in with LocalVault", so ask for the fingerprint without another tap.
+    if (fillInto != null && vault.biometricsOn) void unlockWithBiometrics();
+    // Only on first show; after that the button asks again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -135,7 +147,8 @@ export function UnlockScreen() {
         Vault locked
       </Text>
       <Text style={[styles.body, { color: theme.textSecondary }]}>
-        {usingPin ? 'Enter your PIN to open it.' : 'Enter your master password to open it.'}
+        {usingPin ? 'Enter your PIN' : 'Enter your master password'}
+        {fillInto == null ? ' to open it.' : ` to fill in ${fillInto}.`}
       </Text>
       {usingPin ? (
         <>
@@ -169,9 +182,11 @@ export function UnlockScreen() {
           </Text>
         </Pressable>
       )}
-      <Pressable accessibilityRole="link" onPress={() => router.push('/forgot')} style={styles.link}>
-        <Text style={[styles.linkText, { color: theme.accentText }]}>Forgot your master password?</Text>
-      </Pressable>
+      {fillInto == null && (
+        <Pressable accessibilityRole="link" onPress={() => router.push('/forgot')} style={styles.link}>
+          <Text style={[styles.linkText, { color: theme.accentText }]}>Forgot your master password?</Text>
+        </Pressable>
+      )}
     </PlainScreen>
   );
 }

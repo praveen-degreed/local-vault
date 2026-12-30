@@ -46,6 +46,12 @@ export type EntryInput = {
 /** A password that was replaced, and when. */
 export type PastPassword = { name: string; value: string; replacedAt: number };
 
+/**
+ * An app this entry may be filled into, chosen by the person. `signer` is the fingerprint of the certificate the app
+ * is signed with, so another app using the same package name does not count as this one.
+ */
+export type AppLink = { packageName: string; signer: string; name: string };
+
 /** A saved entry. Times are milliseconds since 1970. */
 export type Entry = EntryInput & {
   id: string;
@@ -53,6 +59,8 @@ export type Entry = EntryInput & {
   icon: string | null;
   /** Passwords this entry had before, newest first. */
   history: PastPassword[];
+  /** Apps this entry is offered in by autofill. */
+  apps: AppLink[];
   createdAt: number;
   updatedAt: number;
 };

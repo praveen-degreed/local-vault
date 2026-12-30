@@ -1,0 +1,64 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:1:1-33:12
+INJECTED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:1:1-33:12
+	package
+		INJECTED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:1:11-69
+uses-permission#android.permission.READ_USER_DICTIONARY
+ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:3:3-77
+	android:name
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:3:20-74
+queries
+ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:6:3-10:13
+intent#action:name:android.intent.action.MAIN
+ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:7:5-9:14
+action#android.intent.action.MAIN
+ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:8:7-59
+	android:name
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:8:15-56
+application
+ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:12:3-32:17
+service#com.localvault.autofill.LoginAutofillService
+ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:13:5-24:15
+	android:label
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:16:7-33
+	android:exported
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:15:7-30
+	android:permission
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:17:7-68
+	android:name
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:14:7-43
+intent-filter#action:name:android.service.autofill.AutofillService
+ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:18:7-20:23
+action#android.service.autofill.AutofillService
+ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:19:9-75
+	android:name
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:19:17-72
+meta-data#android.autofill
+ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:21:7-23:52
+	android:resource
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:23:9-49
+	android:name
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:22:9-40
+activity#com.localvault.autofill.AutofillActivity
+ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:26:5-31:52
+	android:excludeFromRecents
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:29:7-40
+	android:windowSoftInputMode
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:31:7-49
+	android:exported
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:30:7-31
+	android:configChanges
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:28:7-116
+	android:name
+		ADDED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml:27:7-39
+uses-sdk
+INJECTED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml
+INJECTED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/AndroidManifest.xml

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { AutofillSettings } from '@/autofill/autofill-settings';
 import { Chip } from '@/components/chip';
 import { HeroScreen } from '@/components/screen';
 import { UpdateAction } from '@/components/update-banner';
@@ -131,6 +132,7 @@ export default function SettingsScreen() {
           </View>
         </>,
       )}
+      <AutofillSettings />
       {heading('Protection')}
       {card(
         <>

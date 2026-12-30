@@ -1,0 +1,9 @@
+com.localvault.autofill-pngs-0 /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/build/generated/res/pngs/release
+com.localvault.autofill-updated_navigation_xml-1 /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/build/generated/updated_navigation_xml/release
+com.localvault.autofill-mergeReleaseResources-2 /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/build/intermediates/incremental/release/mergeReleaseResources/merged.dir
+com.localvault.autofill-mergeReleaseResources-3 /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/build/intermediates/incremental/release/mergeReleaseResources/stripped.dir
+com.localvault.autofill-release-4 /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/build/intermediates/merged_res/release/mergeReleaseResources
+com.localvault.autofill-release-5 /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/build/intermediates/packaged_res/release/packageReleaseResources
+com.localvault.autofill-main-6 /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/main/res
+com.localvault.autofill-release-7 /Users/praveenkumar/Degreed/local-vault/modules/autofill/android/src/release/res
+gradleHome-0 /Users/praveenkumar/.gradle

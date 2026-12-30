@@ -15,6 +15,7 @@ const gmail: Entry = {
   id: 'a1',
   icon: null,
   history: [],
+  apps: [],
   title: 'Gmail',
   username: 'me@example.com',
   password: 'Sunny-Lake-48!rT',
@@ -149,6 +150,26 @@ describe('past passwords in a backup', () => {
     ['missing a date', [{ name: 'Password', value: 'older one' }]],
   ])('are refused when they are %s', (_name, history) => {
     expect(() => parseBackup(wrap([{ ...gmail, history }]))).toThrow(UnreadableBackupError);
+  });
+});
+
+describe('linked apps in a backup', () => {
+  const app = { packageName: 'com.google.android.gm', signer: 'AB12', name: 'Gmail' };
+
+  it('come back with their entry', () => {
+    expect(parseBackup(serializeBackup([{ ...gmail, apps: [app] }], 0))[0].apps).toEqual([app]);
+  });
+
+  it('are empty for a backup made before they existed', () => {
+    const { apps: _, ...old } = gmail;
+    expect(parseBackup(wrap([old]))[0].apps).toEqual([]);
+  });
+
+  it.each([
+    ['not a list', 'com.google.android.gm'],
+    ['missing the signer', [{ packageName: 'com.google.android.gm', name: 'Gmail' }]],
+  ])('are refused when %s', (_, apps) => {
+    expect(() => parseBackup(wrap([{ ...gmail, apps }]))).toThrow(UnreadableBackupError);
   });
 });
 

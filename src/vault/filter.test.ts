@@ -14,6 +14,7 @@ function makeEntry(fields: Partial<Entry>): Entry {
     color: '#B5341F',
     icon: null,
     history: [],
+  apps: [],
     createdAt: 0,
     updatedAt: 0,
     ...fields,

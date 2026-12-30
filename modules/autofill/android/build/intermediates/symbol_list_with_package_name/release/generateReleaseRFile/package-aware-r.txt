@@ -1,0 +1,5 @@
+com.localvault.autofill
+id autofill_icon
+id autofill_text
+layout autofill_offer
+xml autofill_service

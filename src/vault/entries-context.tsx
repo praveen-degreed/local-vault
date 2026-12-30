@@ -2,8 +2,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 import { findBrandIcon } from './brand-icons';
 import { markDriveBackupPending } from './drive-pending';
-import { addEntry, clearHistory, deleteEntry, listEntries, replaceAllEntries, setEntryIcon, updateEntry } from './entries';
-import type { Entry, EntryInput } from './entry';
+import { addEntry, clearHistory, deleteEntry, listEntries, replaceAllEntries, setEntryApps, setEntryIcon, updateEntry } from './entries';
+import type { AppLink, Entry, EntryInput } from './entry';
 import { usePreferences } from './preferences';
 import { useVault } from './session';
 import { fetchSiteIcon, toDataUri } from './site-icons';
@@ -20,6 +20,8 @@ type EntriesStore = {
   add(input: EntryInput): Promise<Entry>;
   update(id: string, input: EntryInput): Promise<void>;
   remove(id: string): Promise<void>;
+  /** Sets the apps an entry is filled into. */
+  setApps(id: string, apps: AppLink[]): Promise<void>;
   /** Forgets the past passwords of an entry. */
   clearHistory(id: string): Promise<void>;
   /** Swaps the whole vault for the given entries, all or nothing. */
@@ -122,6 +124,10 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
     async clearIcons() {
       const open = requireDb();
       for (const entry of entries) if (entry.icon != null) await setEntryIcon(open, entry.id, null);
+      await reload();
+    },
+    async setApps(id, apps) {
+      await setEntryApps(requireDb(), id, apps);
       await reload();
     },
     async clearHistory(id) {
