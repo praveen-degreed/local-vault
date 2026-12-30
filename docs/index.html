@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocalVault: passwords that stay on your phone</title>
+<meta name="description" content="A free, open-source password manager for Android. Your passwords are encrypted and stay on your phone.">
+<meta property="og:title" content="LocalVault">
+<meta property="og:description" content="A free, open-source password manager for Android. Your passwords stay on your phone.">
+<meta property="og:image" content="https://praveen-degreed.github.io/local-vault/img/icon.png">
+<link rel="icon" href="img/icon.png">
+<!-- This page loads nothing from other sites and runs no scripts. -->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071218);--ink:light-dark(#10212a,#eaf3f6);--soft:light-dark(#4a5c64,#a9bec6);--link:light-dark(#0a5f7a,#86ddf2);--line:light-dark(#d5e1e5,#22343c);--tint:light-dark(#e3f4f8,#0d2029)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,Roboto,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(48px,7vw,96px) max(5vw,20px)}
+.in{max-width:1120px;margin:auto}
+h1,h2{line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,6vw,64px);font-weight:650}
+h2{font-size:clamp(29px,3.6vw,42px);font-weight:650}
+h3{font-size:19px;margin:0 0 4px}
+p{margin:0;max-width:62ch}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid #38cde8;outline-offset:3px;border-radius:6px}
+img{display:block;max-width:100%;height:auto}
+.phone{border-radius:34px;border:8px solid #04151d;background:#04151d;box-shadow:0 28px 60px rgba(2,20,28,.38);width:100%}
+.hero{background:linear-gradient(170deg,#0b5c8a,#0a7c96);color:#fff;padding-top:22px;padding-bottom:0;overflow:hidden}
+.hero a{color:#fff}
+.hero a:focus-visible{outline-color:#fff}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;min-height:48px}
+nav a{text-decoration:none;padding:10px 0}
+nav a:hover{text-decoration:underline}
+nav .name{display:flex;gap:12px;align-items:center;font-weight:650;font-size:20px;margin-right:auto}
+.name img{width:40px;border-radius:10px}
+.top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,6vw,90px);align-items:center}
+.top p{font-size:20px;color:#d5f0f7;margin:22px 0 30px;max-width:34ch}
+.top .phone{max-width:340px;margin:44px auto -170px}
+.hero .get{display:inline-block;background:#38cde8;color:#03222b;font-weight:650;font-size:18px;text-decoration:none;padding:16px 28px;border-radius:16px}
+.get:hover{background:#6adcf0}
+.hero small{display:block;font-size:15px;color:#d5f0f7;margin-top:14px;padding-bottom:36px}
+.lead{color:var(--soft);font-size:19px;margin-top:16px}
+.leaves{width:100%;border-collapse:collapse;margin-top:36px}
+.leaves th,.leaves td{text-align:left;vertical-align:top;padding:18px 24px 18px 0;border-top:1px solid var(--line)}
+.leaves th{width:30%;font-weight:650}
+.tint{background:var(--tint)}
+.use{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(32px,6vw,90px);align-items:center}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pair>:last-child{margin-top:56px}
+.pair .phone{border-width:5px;border-radius:22px}
+dl{margin:32px 0 0;display:grid;gap:20px}
+dt{font-weight:650;font-size:19px}
+dd{margin:2px 0 0;color:var(--soft)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,90px);margin-top:36px}
+ol{margin:12px 0 0;padding-left:24px}
+li{margin-bottom:10px;padding-left:4px}
+.warn{margin-top:18px;font-weight:650}
+footer{background:#071218;color:#d5f0f7}
+footer .in{display:flex;flex-wrap:wrap;gap:8px 28px}
+footer p{margin-right:auto}
+footer a{color:#86ddf2;padding:4px 0}
+footer.band{padding-block:36px}
+@media(max-width:760px){
+ .top,.use,.cols{grid-template-columns:minmax(0,1fr)}
+ .top{padding-top:28px}
+ .top .phone{max-width:290px;margin:0 auto -230px}
+ .hero small{padding-bottom:0}
+ nav .name{width:100%}
+ .leaves th,.leaves td{display:block;width:auto;padding-right:0}
+ .leaves td{border:0;padding-top:0}.leaves th{padding-bottom:4px}
+ .top .phone{border-radius:26px;border-width:6px}
+ .pair .phone{border-width:4px;border-radius:16px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="band hero"><div class="in">
+  <nav aria-label="Main">
+    <a class="name" href="./"><img src="img/icon.webp" alt="" width="40" height="40">LocalVault</a>
+    <a href="#private">Privacy</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/praveen-degreed/local-vault">Source code</a>
+  </nav>
+  <div class="top">
+    <div>
+      <h1>Your keys. Your phone. Nobody else.</h1>
+      <p>LocalVault is a free password manager for Android. Your passwords are encrypted and stay on your phone.</p>
+      <a class="get" href="https://github.com/praveen-degreed/local-vault/releases/latest">Download for Android</a>
+      <small>Opens the newest version on GitHub. No account needed.</small>
+    </div>
+    <picture><source srcset="img/vault-dark.webp" media="(prefers-color-scheme:dark)"><img class="phone" src="img/vault.webp" width="540" height="1200" alt="The LocalVault home screen with six sample passwords and a safety score of 100"></picture>
+  </div>
+</div></header>
+
+<main>
+<section class="band" id="private"><div class="in">
+  <h2>Nothing leaves your phone unless you say so</h2>
+  <p class="lead">There is no LocalVault server, no advertising and no tracking. These three features use the internet, and all of them start switched off.</p>
+  <table class="leaves">
+    <tr><th scope="row">Google Drive backup</th><td>Saves an encrypted copy to your own Google Drive. The app can reach only its own hidden folder there, none of your other files.</td></tr>
+    <tr><th scope="row">Website icons</th><td>Asks a website for its icon when the app has none built in. Only that website sees the request.</td></tr>
+    <tr><th scope="row">Update check</th><td>Asks GitHub once a day for a newer version. Nothing from your vault is sent.</td></tr>
+  </table>
+  <p style="margin-top:28px">Read the <a href="https://github.com/praveen-degreed/local-vault/blob/master/PRIVACY.md">privacy policy</a> or <a href="https://github.com/praveen-degreed/local-vault#how-the-data-is-protected">how the encryption works</a>.</p>
+</div></section>
+
+<section class="band tint"><div class="in use">
+  <div class="pair">
+    <picture><source srcset="img/create-dark.webp" media="(prefers-color-scheme:dark)"><img class="phone" src="img/create.webp" width="540" height="1200" loading="lazy" alt="The password generator with length and character choices"></picture>
+    <picture><source srcset="img/entry-dark.webp" media="(prefers-color-scheme:dark)"><img class="phone" src="img/entry.webp" width="540" height="1200" loading="lazy" alt="One saved login with buttons to show and copy the password"></picture>
+  </div>
+  <div>
+    <h2>Made for the logins you use every day</h2>
+    <dl>
+      <div><dt>Open it your way</dt><dd>Fingerprint, PIN or master password. It locks when you leave the app.</dd></div>
+      <div><dt>Make strong passwords</dt><dd>Create random ones, and see which of yours are weak or used twice.</dd></div>
+      <div><dt>Keep bank logins together</dt><dd>One entry can hold a customer ID, an account number and several passwords.</dd></div>
+      <div><dt>Go back to an old password</dt><dd>The last five are kept when you change one.</dd></div>
+      <div><dt>Move to a new phone</dt><dd>Restore an encrypted backup from a file or Google Drive.</dd></div>
+    </dl>
+    <p style="margin-top:28px;color:var(--soft)">It doesn’t fill in passwords inside other apps yet. For now, you copy and paste.</p>
+  </div>
+</div></section>
+
+<section class="band" id="install"><div class="in">
+  <h2>Install and update</h2>
+  <div class="cols">
+    <div>
+      <h3>Install</h3>
+      <ol>
+        <li>On your Android phone, open the <a href="https://github.com/praveen-degreed/local-vault/releases/latest">newest version</a>.</li>
+        <li>Under Assets, tap the file that ends in <b>.apk</b>.</li>
+        <li>Open the downloaded file. Android asks once to allow installs from your browser.</li>
+        <li>Create your vault, and write down the recovery code it shows you.</li>
+      </ol>
+      <p class="warn">Nobody can reset your master password. If you lose both it and the recovery code, your vault can’t be opened.</p>
+    </div>
+    <div>
+      <h3>Update</h3>
+      <ol>
+        <li>Export a backup from Settings, to be safe.</li>
+        <li>Install the new version over the old one. Your passwords stay.</li>
+      </ol>
+      <p>From version 0.5, the app can tell you about new versions and install them for you.</p>
+      <p class="warn">Don’t uninstall the old version first. That deletes your passwords.</p>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<footer class="band"><div class="in">
+  <p>LocalVault is free and open source.</p>
+  <a href="https://github.com/praveen-degreed/local-vault">Source code</a>
+  <a href="https://github.com/praveen-degreed/local-vault/blob/master/PRIVACY.md">Privacy policy</a>
+  <a href="https://github.com/praveen-degreed/local-vault/issues">Report a problem</a>
+</div></footer>
+</body>
+</html>

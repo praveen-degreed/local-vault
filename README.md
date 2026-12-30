@@ -4,7 +4,8 @@ A personal password manager for Android. Passwords are stored encrypted on the p
 anywhere unless you turn on one of three optional features: an encrypted backup to your own Google Drive,
 downloading a website's icon, and checking for new versions.
 
-See the [privacy policy](PRIVACY.md).
+Website: [praveen-degreed.github.io/local-vault](https://praveen-degreed.github.io/local-vault/) (made from
+[docs/](docs/index.html)). See also the [privacy policy](PRIVACY.md).
 
 Built with React Native and Expo (SDK 58), TypeScript. Android first; an iPhone build is planned.
 
