@@ -1,12 +1,27 @@
 # LocalVault
 
 A personal password manager for Android. Passwords are stored encrypted on the phone. Nothing is sent
-anywhere unless you turn on one of two optional features: an encrypted backup to your own Google Drive,
-and downloading a website's icon.
+anywhere unless you turn on one of three optional features: an encrypted backup to your own Google Drive,
+downloading a website's icon, and checking for new versions.
 
 See the [privacy policy](PRIVACY.md).
 
 Built with React Native and Expo (SDK 58), TypeScript. Android first; an iPhone build is planned.
+
+## Install and update
+
+**Install.** On an Android phone, open the
+[newest release](https://github.com/praveen-degreed/local-vault/releases/latest), download the
+`LocalVault-v….apk` file and open it. Android asks once to allow installs from your browser.
+
+**Update.** Install the new version over the old one; your passwords stay. **Do not uninstall first: that
+deletes them.** Export a backup from Settings before updating, to be safe. There are three ways:
+
+- **In the app**, from version 0.5. Turn on "Check once a day" in Settings, or tap "Check for updates now",
+  then tap Update. Android asks once to allow LocalVault to install apps, then to confirm the update.
+- **By hand**, the same way as installing.
+- **With [Obtainium](https://github.com/ImranR98/Obtainium)**, which follows GitHub releases. Add
+  `https://github.com/praveen-degreed/local-vault` to it.
 
 ## Screens
 
@@ -39,6 +54,7 @@ Dark mode follows the phone's setting:
 | Backup file | Export one encrypted file to a folder you choose; restore it on any phone with the master password. |
 | Google Drive | Optional. The same encrypted backup, saved by itself after every change to a hidden app folder. |
 | Icons | 86 built-in brand icons. Optionally, the icon of an entry's own website (off by default). |
+| Updates | Finds new versions on GitHub and installs them, after you confirm. Automatic checks are off by default. |
 
 Not included: autofill into other apps, one-time codes, iPhone build.
 
@@ -71,8 +87,9 @@ If both the master password and the recovery code are lost, the vault cannot be 
 | --- | --- | --- |
 | Google Drive backup | Off | The encrypted backup, to a hidden folder of your own Drive (scope `drive.appdata`). The app cannot see the rest of your Drive. |
 | Site icons | Off | One request for an icon to the entry's own website, when no built-in icon matches. No third party is involved. |
+| Update check | Off | One request a day to GitHub for the newest release, and the download when you tap Update. Nothing from the vault. "Check for updates now" asks once, whatever the setting. |
 
-With both off, the app makes no network requests.
+With all of them off, the app makes no network requests unless you tap "Check for updates now".
 
 ## Project layout
 
@@ -211,7 +228,8 @@ in `-dev-signed`. To use your own key, add the same two secrets to your copy, an
 
 An app from your copy cannot update one from this repository, or the other way round, because the keys
 differ. Before giving your version to others, change `android.package` in `app.json` so both can be
-installed side by side. Google Drive backup needs your own Google project (see above).
+installed side by side, and change `RELEASE_REPO` in `src/updates/release.ts` so the app looks for updates in
+your copy. Google Drive backup needs your own Google project (see above).
 
 For a local build, set the version first, then build and sign as described above:
 

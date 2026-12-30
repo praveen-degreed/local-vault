@@ -1,6 +1,8 @@
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
+import type { Update } from '@/updates/release';
+
 export type Preferences = {
   /** Seconds the app may stay in the background before the vault locks. 0 locks at once. */
   autoLockSeconds: number;
@@ -18,6 +20,14 @@ export type Preferences = {
   lastDriveBackupAt: number | null;
   /** Why the last automatic Drive backup did not go through, or null when it did. */
   driveProblem: 'offline' | 'signed-out' | 'failed' | null;
+  /** Asks GitHub once a day for a new version. Null until the person has chosen; nothing is asked before that. */
+  updateChecks: boolean | null;
+  /** When GitHub last answered, in milliseconds since 1970. */
+  lastUpdateCheckAt: number | null;
+  /** The newest version found by the last check, or null when there was none. */
+  foundUpdate: Update | null;
+  /** The build number the person chose "Later" for, so its banner stays away. */
+  dismissedBuild: number | null;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -29,6 +39,10 @@ export const DEFAULT_PREFERENCES: Preferences = {
   driveEmail: null,
   lastDriveBackupAt: null,
   driveProblem: null,
+  updateChecks: null,
+  lastUpdateCheckAt: null,
+  foundUpdate: null,
+  dismissedBuild: null,
 };
 
 export const AUTO_LOCK_CHOICES = [

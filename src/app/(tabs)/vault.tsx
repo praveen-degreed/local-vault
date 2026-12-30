@@ -7,6 +7,7 @@ import { Chip } from '@/components/chip';
 import { EntryTile } from '@/components/entry-tile';
 import { Icon } from '@/components/icon';
 import { HeroScreen } from '@/components/screen';
+import { UpdateBanner } from '@/components/update-banner';
 import { Brand, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useEntries } from '@/vault/entries-context';
@@ -47,6 +48,7 @@ export default function VaultScreen() {
           </Pressable>
         </View>
       }>
+      <UpdateBanner />
       {entries.length === 0 ? (
         <View style={styles.empty}>
           <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
