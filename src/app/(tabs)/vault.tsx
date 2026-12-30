@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { IconButton, PrimaryButton } from '@/components/buttons';
+import { IconButton, PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { Card, Divider } from '@/components/card';
 import { Chip } from '@/components/chip';
 import { EntryBlock } from '@/components/entry-block';
@@ -64,6 +64,7 @@ export default function VaultScreen() {
           <Title>Your vault is empty</Title>
           <Body>Add the password you use most. It takes about 20 seconds.</Body>
           <PrimaryButton label="Add your first password" onPress={() => router.push('/entry/form')} />
+          <SecondaryButton label="Import from Chrome" onPress={() => router.push('/import')} />
         </View>
       ) : (
         <>

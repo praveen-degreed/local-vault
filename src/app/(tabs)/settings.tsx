@@ -96,6 +96,14 @@ export default function SettingsScreen() {
           opens
           onPress={() => router.push('/backup')}
         />
+        <Divider />
+        <LinkRow
+          icon="plus"
+          label="Import from Chrome"
+          hint="Add the passwords you saved in Chrome"
+          opens
+          onPress={() => router.push('/import')}
+        />
         {UPDATES_SUPPORTED && (
           <>
             <Divider />

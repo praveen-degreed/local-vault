@@ -100,10 +100,27 @@ function insertEntry(db: SqlDatabase, entry: Entry): Promise<unknown> {
   );
 }
 
+const createEntry = (input: EntryInput, now: number): Entry => ({
+  ...input,
+  id: bytesToHex(randomBytes(16)),
+  icon: null,
+  history: [],
+  apps: [],
+  createdAt: now,
+  updatedAt: now,
+});
+
 export async function addEntry(db: SqlDatabase, input: EntryInput, now = Date.now()): Promise<Entry> {
-  const entry: Entry = { ...input, id: bytesToHex(randomBytes(16)), icon: null, history: [], apps: [], createdAt: now, updatedAt: now };
+  const entry = createEntry(input, now);
   await insertEntry(db, entry);
   return entry;
+}
+
+/** Adds many entries, all or nothing. */
+export async function addEntries(db: SqlDatabase, inputs: EntryInput[], now = Date.now()): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    for (const input of inputs) await insertEntry(db, createEntry(input, now));
+  });
 }
 
 /**
