@@ -2,9 +2,12 @@ import * as SecureStore from 'expo-secure-store';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Appearance } from 'react-native';
 
+import type { ThemeName } from '@/constants/theme';
+
 import type { Update } from '@/updates/release';
 
 export type Preferences = {
+  theme: ThemeName;
   /** Light or dark, or whatever the phone is set to. */
   appearance: 'light' | 'dark' | 'phone';
   /** How the vault is shown. */
@@ -36,6 +39,7 @@ export type Preferences = {
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
+  theme: 'colour',
   appearance: 'phone',
   vaultView: 'tiles',
   autoLockSeconds: 0,

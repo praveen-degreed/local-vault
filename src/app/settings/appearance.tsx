@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Card, ChoiceRow, Divider } from '@/components/card';
 import { PlainScreen } from '@/components/plain-screen';
 import { Title } from '@/components/text';
+import { ThemePicker } from '@/components/theme-picker';
 import { usePreferences } from '@/vault/preferences';
 
 const APPEARANCES = [
@@ -22,6 +23,7 @@ export default function AppearanceScreen() {
   return (
     <PlainScreen onBack={() => router.back()}>
       <Title>Appearance</Title>
+      <ThemePicker value={preferences.theme} onChange={(theme) => change({ theme })} />
       <Card>
         <ChoiceRow
           label="Light or dark"

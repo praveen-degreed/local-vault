@@ -19,7 +19,11 @@ export function TickRow({ label, checked, onChange }: Props) {
       <View
         style={[
           styles.tick,
-          { borderColor: theme.accentText, backgroundColor: checked ? theme.accentText : 'transparent' },
+          {
+            borderColor: theme.accentText,
+            backgroundColor: checked ? theme.accentText : 'transparent',
+            borderRadius: Math.min(8, theme.radius.card),
+          },
         ]}>
         {checked && <Icon name="check" color={theme.background} size={18} />}
       </View>
@@ -30,6 +34,6 @@ export function TickRow({ label, checked, onChange }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
-  tick: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  tick: { width: 26, height: 26, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   label: { flex: 1, fontSize: 16, lineHeight: 22 },
 });

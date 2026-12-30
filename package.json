@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "main": "index.js",
   "dependencies": {
+    "@expo-google-fonts/archivo": "^0.4.2",
+    "@expo-google-fonts/archivo-narrow": "^0.4.2",
     "@expo-google-fonts/bricolage-grotesque": "^0.4.2",
+    "@expo-google-fonts/inter": "^0.4.3",
     "@expo/ui": "~58.2.1",
     "@noble/ciphers": "^2.5.0",
     "@noble/hashes": "^2.5.1",

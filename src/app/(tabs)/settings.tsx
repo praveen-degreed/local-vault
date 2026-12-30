@@ -41,7 +41,7 @@ export default function SettingsScreen() {
         <LinkRow
           icon="look"
           label="Appearance"
-          hint="Light or dark, tiles or list"
+          hint="Theme, light or dark, tiles or list"
           opens
           onPress={() => router.push('/settings/appearance')}
         />

@@ -27,14 +27,14 @@ export function TabBar({ state, descriptors, navigateToTab }: BottomTabBarProps)
         styles.bar,
         {
           bottom: insets.bottom + GAP,
-          backgroundColor: theme.card,
-          borderColor: theme.border,
+          backgroundColor: theme.tabBar.background,
+          borderColor: theme.tabBar.border,
           borderRadius: theme.radius.tabBar,
         },
       ]}>
       {state.routes.map((route, index) => {
         const selected = index === state.index;
-        const color = selected ? theme.onPrimary : theme.textSecondary;
+        const color = selected ? theme.tabBar.onSelected : theme.tabBar.text;
         return (
           <Pressable
             key={route.key}
@@ -44,7 +44,7 @@ export function TabBar({ state, descriptors, navigateToTab }: BottomTabBarProps)
             style={[
               styles.tab,
               { borderRadius: Math.max(0, theme.radius.tabBar - 5) },
-              selected && { backgroundColor: theme.primary },
+              selected && { backgroundColor: theme.tabBar.selected },
             ]}>
             <Icon name={ICONS[route.name] ?? 'lock'} color={color} />
             <Text maxFontSizeMultiplier={1.2} style={[styles.label, { color }]}>

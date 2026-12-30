@@ -59,6 +59,30 @@
                   { "path": "./node_modules/@expo-google-fonts/bricolage-grotesque/700Bold/BricolageGrotesque_700Bold.ttf", "weight": 700 },
                   { "path": "./node_modules/@expo-google-fonts/bricolage-grotesque/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf", "weight": 800 }
                 ]
+              },
+              {
+                "fontFamily": "Inter",
+                "fontDefinitions": [
+                  { "path": "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf", "weight": 400 },
+                  { "path": "./node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf", "weight": 500 },
+                  { "path": "./node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf", "weight": 600 },
+                  { "path": "./node_modules/@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf", "weight": 700 }
+                ]
+              },
+              {
+                "fontFamily": "Archivo",
+                "fontDefinitions": [
+                  { "path": "./node_modules/@expo-google-fonts/archivo/400Regular/Archivo_400Regular.ttf", "weight": 400 },
+                  { "path": "./node_modules/@expo-google-fonts/archivo/500Medium/Archivo_500Medium.ttf", "weight": 500 },
+                  { "path": "./node_modules/@expo-google-fonts/archivo/600SemiBold/Archivo_600SemiBold.ttf", "weight": 600 },
+                  { "path": "./node_modules/@expo-google-fonts/archivo/700Bold/Archivo_700Bold.ttf", "weight": 700 }
+                ]
+              },
+              {
+                "fontFamily": "Archivo Narrow",
+                "fontDefinitions": [
+                  { "path": "./node_modules/@expo-google-fonts/archivo-narrow/700Bold/ArchivoNarrow_700Bold.ttf", "weight": 700 }
+                ]
               }
             ]
           },
@@ -68,7 +92,16 @@
               "./node_modules/@expo-google-fonts/bricolage-grotesque/500Medium/BricolageGrotesque_500Medium.ttf",
               "./node_modules/@expo-google-fonts/bricolage-grotesque/600SemiBold/BricolageGrotesque_600SemiBold.ttf",
               "./node_modules/@expo-google-fonts/bricolage-grotesque/700Bold/BricolageGrotesque_700Bold.ttf",
-              "./node_modules/@expo-google-fonts/bricolage-grotesque/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf"
+              "./node_modules/@expo-google-fonts/bricolage-grotesque/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf",
+              "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+              "./node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf",
+              "./node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf",
+              "./node_modules/@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf",
+              "./node_modules/@expo-google-fonts/archivo/400Regular/Archivo_400Regular.ttf",
+              "./node_modules/@expo-google-fonts/archivo/500Medium/Archivo_500Medium.ttf",
+              "./node_modules/@expo-google-fonts/archivo/600SemiBold/Archivo_600SemiBold.ttf",
+              "./node_modules/@expo-google-fonts/archivo/700Bold/Archivo_700Bold.ttf",
+              "./node_modules/@expo-google-fonts/archivo-narrow/700Bold/ArchivoNarrow_700Bold.ttf"
             ]
           }
         }
