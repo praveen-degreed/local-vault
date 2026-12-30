@@ -1,6 +1,6 @@
 # LocalVault privacy policy
 
-Last updated: 28 December 2026
+Last updated: 30 December 2026
 
 LocalVault is a password manager for Android. Your passwords are stored on your phone, encrypted. The
 people who make LocalVault run no server and never receive your passwords, your account details or any
@@ -15,7 +15,7 @@ Your master password is never stored. The app has no analytics, no advertising a
 
 ## When the app uses the internet
 
-Both of these are off until you turn them on.
+All of these are off until you turn them on or ask for them.
 
 **Google Drive backup.** If you connect a Google account, the app saves one encrypted backup file to your
 own Google Drive and reads it back when you restore.
@@ -32,6 +32,12 @@ Google handles the file under [its own privacy policy](https://policies.google.c
 **Website icons.** If you turn on "Download site icons", the app asks the website of an entry for its icon.
 That website can see the request and your internet address, as with any visit. Nothing from your vault is
 sent.
+
+**Checking for updates.** If you turn on "Check once a day", or tap "Check for updates now", the app asks
+GitHub for the newest version. If you tap Update, it downloads that version from GitHub. GitHub can see your
+internet address, as with any visit, under
+[its own privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+Nothing from your vault is sent.
 
 ## Backup files you export
 
