@@ -1,4 +1,4 @@
-import { fetchUpdate, getUpdate, isCheckDue, parseReleaseTag, RELEASE_REPO } from './release';
+import { fetchUpdate, getUpdate, isCheckDue, parseReleaseTag, readChanges, RELEASE_REPO } from './release';
 
 const apk = (tag: string, name = `LocalVault-${tag}.apk`) => ({
   name,
@@ -22,11 +22,12 @@ describe('parseReleaseTag', () => {
 
 describe('getUpdate', () => {
   it('offers a newer release', () => {
-    expect(getUpdate({ tag_name: 'v0.5', assets: [apk('v0.5')] }, 400)).toEqual({
+    expect(getUpdate({ tag_name: 'v0.5', body: "## What's new\n\n- One", assets: [apk('v0.5')] }, 400)).toEqual({
       version: '0.5.0',
       build: 500,
       url: `https://github.com/${RELEASE_REPO}/releases/download/v0.5/LocalVault-v0.5.apk`,
       size: 54_000_000,
+      changes: ['One'],
     });
   });
 
@@ -47,6 +48,24 @@ describe('getUpdate', () => {
   it('ignores other files and files kept somewhere else', () => {
     const elsewhere = { ...apk('v0.5'), browser_download_url: 'https://example.com/LocalVault-v0.5.apk' };
     expect(getUpdate({ tag_name: 'v0.5', assets: [apk('v0.5', 'other.apk'), elsewhere] }, 400)).toBeNull();
+  });
+});
+
+describe('readChanges', () => {
+  it('reads only the list under its own heading', () => {
+    const text = "- Before\r\n## What's new\r\n\r\n- One\r\nA sentence\r\n- Two\r\n\r\n## What's Changed\r\n- Three";
+    expect(readChanges(text)).toEqual(['One', 'Two']);
+  });
+
+  it('finds nothing in a release without that list', () => {
+    expect(readChanges('')).toEqual([]);
+    expect(readChanges("## What's Changed\n* A pull request")).toEqual([]);
+  });
+
+  it('cuts off a list that is far too long to show', () => {
+    const changes = readChanges(["## What's new", ...Array<string>(50).fill(`- ${'x'.repeat(5000)}`)].join('\n'));
+    expect(changes).toHaveLength(12);
+    expect(changes[0]).toHaveLength(200);
   });
 });
 

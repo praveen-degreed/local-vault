@@ -1,0 +1,46 @@
+[
+  {
+    "version": "0.7.0",
+    "date": "2026-12-30",
+    "changes": [
+      "A new look, with three themes: Colour, Calm and Bold",
+      "Choose light or dark, and show the vault as tiles or a list",
+      "Copy a password straight from the vault",
+      "See how strong a password is and when it last changed",
+      "Read what is new here, and before you update"
+    ]
+  },
+  {
+    "version": "0.6.0",
+    "date": "2026-12-30",
+    "changes": ["Fill in logins in Chrome and other apps", "See which apps a login fills in, and remove them"]
+  },
+  {
+    "version": "0.5.0",
+    "date": "2026-12-30",
+    "changes": ["Update LocalVault from inside the app", "Check for new versions once a day, if you want"]
+  },
+  {
+    "version": "0.4.0",
+    "date": "2026-12-28",
+    "changes": ["Every version is now signed with the owner's own key, so only real updates install"]
+  },
+  {
+    "version": "0.3.0",
+    "date": "2026-12-28",
+    "changes": [
+      "Keep customer IDs, account numbers and more than one password in an entry",
+      "See the last 5 passwords of an entry"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-27",
+    "changes": [
+      "The first version: a locked vault that stays on your phone",
+      "Unlock with a fingerprint, a PIN or your master password",
+      "Password generator and safety score",
+      "Encrypted backup to a file or your own Google Drive"
+    ]
+  }
+]
