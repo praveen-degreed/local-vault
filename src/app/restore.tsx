@@ -10,16 +10,16 @@ import { decryptAnyBackup, UnreadableEnvelopeError, WrongPasswordError } from '@
 import { createRecoveryCode } from '@/crypto/recovery-code';
 import { parseBackup, UnreadableBackupError } from '@/vault/backup';
 import { pickBackupFile } from '@/vault/backup-files';
+import { describeContents, type VaultContents } from '@/vault/contents';
 import { downloadDriveBackup, DriveError } from '@/vault/drive';
 import { connectDrive, withDrive } from '@/vault/drive-account';
-import type { Entry } from '@/vault/entry';
 import { useVault } from '@/vault/session';
 
 /** Starts a vault on this phone from a backup file. The backup's master password becomes the vault's. */
 export default function RestoreScreen() {
   const vault = useVault();
   const [password, setPassword] = useState('');
-  const [restored, setRestored] = useState<Entry[] | null>(null);
+  const [restored, setRestored] = useState<VaultContents | null>(null);
   const [recoveryCode] = useState(createRecoveryCode);
   const [codeSaved, setCodeSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -50,12 +50,12 @@ export default function RestoreScreen() {
     setBusy(false);
   }
 
-  async function finish(entries: Entry[]) {
+  async function finish(contents: VaultContents) {
     setBusy(true);
     setError('');
     try {
       // On success the vault opens and the app moves to the Vault tab by itself.
-      await vault.createVault(password, recoveryCode, false, entries);
+      await vault.createVault(password, recoveryCode, false, contents);
     } catch {
       setError('The vault could not be created.');
       setBusy(false);
@@ -96,7 +96,7 @@ export default function RestoreScreen() {
       onBack={busy ? undefined : () => setRestored(null)}
       footer={
         <PrimaryButton
-          label={busy ? 'Restoring…' : `Restore ${restored.length} ${restored.length === 1 ? 'password' : 'passwords'}`}
+          label={busy ? 'Restoring…' : `Restore ${describeContents(restored)}`}
           disabled={busy || !codeSaved}
           onPress={() => finish(restored)}
         />

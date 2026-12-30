@@ -33,7 +33,7 @@ describe.each(looks)('%s', (_, theme) => {
       ['onPrimary', theme.onPrimary, theme.primary],
       ['tab', theme.tabBar.text, theme.tabBar.background],
       ['selected tab', theme.tabBar.onSelected, theme.tabBar.selected],
-      ...[...theme.tiles, ...theme.squares, ...theme.headers, theme.good, theme.attention].flatMap(
+      ...[...theme.tiles, ...theme.squares, ...theme.cards, ...theme.headers, theme.good, theme.attention].flatMap(
         (block): [string, string, string][] => [
           ['block text', block.text, block.background],
           ['block detail', block.detail, block.background],
@@ -45,6 +45,6 @@ describe.each(looks)('%s', (_, theme) => {
   });
 
   it('has a look for every colour an entry can have', () => {
-    for (const blocks of [theme.tiles, theme.squares, theme.headers]) expect(blocks).toHaveLength(TILE_COLORS.length);
+    for (const blocks of [theme.tiles, theme.squares, theme.cards, theme.headers]) expect(blocks).toHaveLength(TILE_COLORS.length);
   });
 });

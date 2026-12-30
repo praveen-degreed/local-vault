@@ -10,19 +10,18 @@ import { decryptAnyBackup, encryptBackup, UnreadableEnvelopeError, WrongPassword
 import { useTheme } from '@/hooks/use-theme';
 import { nameBackupFile, parseBackup, serializeBackup, UnreadableBackupError } from '@/vault/backup';
 import { pickBackupFile, saveBackupFile } from '@/vault/backup-files';
+import { describeContents } from '@/vault/contents';
 import { downloadDriveBackup, DriveError } from '@/vault/drive';
 import { connectDrive, disconnectDrive, withDrive } from '@/vault/drive-account';
 import { useEntries } from '@/vault/entries-context';
 import { usePreferences } from '@/vault/preferences';
 import { useVault } from '@/vault/session';
 
-const count = (n: number) => `${n} ${n === 1 ? 'password' : 'passwords'}`;
-
 /** Export the vault to an encrypted file, or replace the vault with the contents of one. */
 export default function BackupScreen() {
   const theme = useTheme();
   const vault = useVault();
-  const { entries, replaceAll, markChanged } = useEntries();
+  const { entries, cards, replaceAll, markChanged } = useEntries();
   const { preferences, change } = usePreferences();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,7 +38,7 @@ export default function BackupScreen() {
         return;
       }
       const now = Date.now();
-      const encrypted = await encryptBackup(password, serializeBackup(entries, now));
+      const encrypted = await encryptBackup(password, serializeBackup({ entries, cards }, now));
       const name = nameBackupFile(now);
       const outcome = await vault.withoutAutoLock(() => saveBackupFile(name, encrypted));
       if (outcome === 'cancelled') return;
@@ -112,7 +111,7 @@ export default function BackupScreen() {
       const restored = parseBackup(await decryptAnyBackup(password, picked.text));
       Alert.alert(
         'Replace this vault?',
-        `Everything in the vault now (${count(entries.length)}) will be replaced by what is in ${from} (${count(restored.length)}). This cannot be undone.`,
+        `Everything in the vault now (${describeContents({ entries, cards })}) will be replaced by what is in ${from} (${describeContents(restored)}). This cannot be undone.`,
         [
           { text: 'Cancel', style: 'cancel' },
           {
@@ -121,7 +120,7 @@ export default function BackupScreen() {
             onPress: async () => {
               await replaceAll(restored);
               setPassword('');
-              setMessage({ text: `Restored ${count(restored.length)}.`, good: true });
+              setMessage({ text: `Restored ${describeContents(restored)}.`, good: true });
             },
           },
         ],
@@ -156,7 +155,7 @@ export default function BackupScreen() {
       }>
       <Title>Backup file</Title>
       <Body>
-        A backup is one encrypted file with every password in it. Nobody can read it without the master password
+        A backup is one encrypted file with everything in your vault. Nobody can read it without the master password
         it was made with. Save it somewhere other than this phone.
       </Body>
       <Body>

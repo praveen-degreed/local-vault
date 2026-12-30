@@ -27,6 +27,9 @@ export type Theme = {
   tiles: readonly Block[];
   /** The small square with the first letter of an entry, in the same order. */
   squares: readonly Block[];
+  /** Bank cards, in the same order. */
+  cards: readonly Block[];
+  cardFinish: 'flat' | 'gradient';
   /** Whether a tile shows that square, or the letter or brand mark straight on its own colour. */
   tileMark: 'square' | 'plain';
   /** The top of an entry's own screen, in the same order. */
@@ -77,6 +80,8 @@ const colourBlocks = [bright('#FF8A3D'), deep('#2447D8'), bright('#FF9EC4'), dee
 const colourShapes = {
   tiles: colourBlocks,
   squares: colourBlocks,
+  cards: colourBlocks,
+  cardFinish: 'flat',
   tileMark: 'plain',
   headers: colourBlocks,
   good: mint,
@@ -97,6 +102,8 @@ function makeCalmShapes(card: string, text: string, detail: string, accent: stri
   return {
     tiles: Array<Block>(6).fill(tile),
     squares: ['#8A4B08', '#1F4E9E', '#A3122B', '#5B3A9E', '#157A3C', '#24292F'].map(deep),
+    cards: ['#24292F', '#3D45D6', '#A3122B', '#5B3A9E', '#157A3C', '#8A4B08'].map(deep),
+    cardFinish: 'gradient',
     tileMark: 'square',
     headers: Array<Block>(6).fill(header),
     good: tile,
@@ -124,6 +131,8 @@ function makeBoldShapes(card: string, text: string, dark: boolean) {
   return {
     tiles: [orange, opposite, plain, orange, opposite, plain],
     squares: Array<Block>(6).fill(opposite),
+    cards: [opposite, orange, plain, opposite, orange, plain],
+    cardFinish: 'flat',
     tileMark: 'plain',
     headers: Array<Block>(6).fill(makeBlock(ORANGE, COAL, false, { button: COAL, onButton: FOG })),
     good: plain,
