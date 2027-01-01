@@ -59,6 +59,11 @@ nav .name{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22p
 .snap{position:absolute;right:-17%;bottom:7%;width:36%;aspect-ratio:1;border-radius:50%;background:var(--yellow);color:var(--dark);display:grid;place-items:center;box-shadow:0 18px 30px -10px rgba(8,10,30,.5)}
 .snap svg{width:54%;stroke-width:2.300}.snap rect{fill:currentColor}
 
+/* The video. It downloads only when someone presses play. */
+.film{background:var(--dark);color:#fff}
+.film video{display:block;width:min(100%,max(300px,(100svh - 290px)*16/9));height:auto;aspect-ratio:16/9;margin-top:clamp(32px,4vw,56px);border-radius:clamp(16px,2.400vw,32px);background:#fff}
+.film small{display:block;font-size:16px;margin-top:18px;color:#b4b6c0}
+
 /* What uses the internet */
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.150fr);gap:clamp(36px,7vw,110px);align-items:start}
 .net li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 24px;padding:28px 0;border-top:2px solid var(--line)}
@@ -186,6 +191,7 @@ footer p{margin-right:auto}footer a{color:#fff;padding:8px 0}
 <header class="band hero"><div class="in">
   <nav aria-label="Main">
     <a class="name" href="#top"><img src="img/icon.webp" alt="" width="42" height="42">LocalVault</a>
+    <a href="#video">Video</a>
     <a href="#private">Privacy</a>
     <a href="#features">Features</a>
     <a href="#install">Install</a>
@@ -207,6 +213,16 @@ footer p{margin-right:auto}footer a{color:#fff;padding:8px 0}
 </div></header>
 
 <main>
+<section class="band film" id="video"><div class="in">
+  <h2>See it in 43 seconds</h2>
+  <video controls playsinline preload="none" width="1920" height="1080" poster="video/poster.webp" aria-label="LocalVault product video, 43 seconds">
+    <source src="video/localvault.mp4" type="video/mp4">
+    <track kind="captions" src="video/localvault.vtt" srclang="en" label="English">
+    <a href="video/localvault.mp4">Download the video</a>
+  </video>
+  <small>Real screens of the app, with made-up accounts. The voice is AI.</small>
+</div></section>
+
 <section class="band" id="private"><div class="in two">
   <div>
     <h2>Nothing leaves your phone unless you say so</h2>
