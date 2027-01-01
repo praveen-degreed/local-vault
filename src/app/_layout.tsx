@@ -4,7 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
-import { SPLASH_COLOR } from '@/constants/theme';
+import { SPLASH_COLORS } from '@/constants/theme';
+import { useIsDark } from '@/hooks/use-theme';
 import { UpdatesProvider } from '@/updates/updates-context';
 import { DriveSync } from '@/vault/drive-sync';
 import { EntriesProvider } from '@/vault/entries-context';
@@ -14,8 +15,9 @@ import { useVault, VaultProvider } from '@/vault/session';
 /** Which screens exist depends on the vault: none yet, locked, or unlocked. Changing state moves the person. */
 function RootNavigator() {
   const { status } = useVault();
+  const splashColor = useIsDark() ? SPLASH_COLORS.dark : SPLASH_COLORS.light;
 
-  if (status === 'loading') return <View style={{ flex: 1, backgroundColor: SPLASH_COLOR }} />;
+  if (status === 'loading') return <View style={{ flex: 1, backgroundColor: splashColor }} />;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

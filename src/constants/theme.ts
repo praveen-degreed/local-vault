@@ -1,7 +1,7 @@
 import { Platform, type TextStyle } from 'react-native';
 
-/** The colour behind the splash screen and the app icon. */
-export const SPLASH_COLOR = '#0B5C8A';
+/** The colours behind the splash screen, the same as in app.json. */
+export const SPLASH_COLORS = { light: '#FFFFFF', dark: '#14151A' };
 
 export type ThemeName = 'colour' | 'calm' | 'bold';
 
@@ -38,7 +38,7 @@ export type Theme = {
   good: Block;
   attention: Block;
   /** The picture on the welcome and lock screens. */
-  art: 'shapes' | 'shield' | 'keyhole';
+  art: 'shapes' | 'logo' | 'keyhole';
   font: string;
   /** For titles and the names of entries. */
   heading: { fontFamily: string; fontWeight: TextStyle['fontWeight'] };
@@ -108,7 +108,7 @@ function makeCalmShapes(card: string, text: string, detail: string, accent: stri
     headers: Array<Block>(6).fill(header),
     good: tile,
     attention: tile,
-    art: 'shield',
+    art: 'logo',
     font: 'Inter',
     heading: { fontFamily: 'Inter', fontWeight: '700' },
     titleSize: 36,
