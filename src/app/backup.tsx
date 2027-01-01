@@ -21,7 +21,7 @@ import { useVault } from '@/vault/session';
 export default function BackupScreen() {
   const theme = useTheme();
   const vault = useVault();
-  const { entries, cards, replaceAll, markChanged } = useEntries();
+  const { entries, cards, accounts, replaceAll, markChanged } = useEntries();
   const { preferences, change } = usePreferences();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,7 +38,7 @@ export default function BackupScreen() {
         return;
       }
       const now = Date.now();
-      const encrypted = await encryptBackup(password, serializeBackup({ entries, cards }, now));
+      const encrypted = await encryptBackup(password, serializeBackup({ entries, cards, accounts }, now));
       const name = nameBackupFile(now);
       const outcome = await vault.withoutAutoLock(() => saveBackupFile(name, encrypted));
       if (outcome === 'cancelled') return;
@@ -111,7 +111,7 @@ export default function BackupScreen() {
       const restored = parseBackup(await decryptAnyBackup(password, picked.text));
       Alert.alert(
         'Replace this vault?',
-        `Everything in the vault now (${describeContents({ entries, cards })}) will be replaced by what is in ${from} (${describeContents(restored)}). This cannot be undone.`,
+        `Everything in the vault now (${describeContents({ entries, cards, accounts })}) will be replaced by what is in ${from} (${describeContents(restored)}). This cannot be undone.`,
         [
           { text: 'Cancel', style: 'cancel' },
           {

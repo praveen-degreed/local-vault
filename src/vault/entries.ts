@@ -16,7 +16,7 @@ export type SqlDatabase = {
   withTransactionAsync(task: () => Promise<void>): Promise<void>;
 };
 
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 
 /** A row as stored: the extra fields, the history and the linked apps are kept as JSON text. */
 type EntryRow = Omit<Entry, 'extras' | 'history' | 'apps'> & { extras: string; history: string; apps: string };
@@ -72,6 +72,22 @@ export async function migrate(db: SqlDatabase): Promise<void> {
         expiry TEXT NOT NULL,
         code TEXT NOT NULL,
         notes TEXT NOT NULL,
+        color TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+    `);
+    // Version 7 added bank accounts.
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS accounts (
+        id TEXT PRIMARY KEY NOT NULL,
+        bank TEXT NOT NULL,
+        holder TEXT NOT NULL,
+        number TEXT NOT NULL,
+        ifsc TEXT NOT NULL,
+        branch TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        upi TEXT NOT NULL,
         color TEXT NOT NULL,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL

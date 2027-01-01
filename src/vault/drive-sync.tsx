@@ -14,7 +14,7 @@ import { useVault } from './session';
  */
 export function DriveSync() {
   const vault = useVault();
-  const { entries, cards, ready, revision } = useEntries();
+  const { entries, cards, accounts, ready, revision } = useEntries();
   const { preferences, change } = usePreferences();
   const connected = preferences.driveEmail != null;
   const running = useRef(false);
@@ -32,7 +32,7 @@ export function DriveSync() {
       try {
         if (started <= savedRevision.current && !(await isDriveBackupPending())) return;
         const now = Date.now();
-        const encrypted = await vault.sealBackup(serializeBackup({ entries, cards }, now));
+        const encrypted = await vault.sealBackup(serializeBackup({ entries, cards, accounts }, now));
         await withDrive((token) => uploadDriveBackup(token, encrypted));
         savedRevision.current = started;
         if (newestRevision.current === started) await clearDriveBackupPending();

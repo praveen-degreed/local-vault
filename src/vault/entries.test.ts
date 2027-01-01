@@ -1,3 +1,5 @@
+import { addAccount, deleteAccount, listAccounts, updateAccount } from './accounts';
+import type { BankAccountInput } from './bank-account';
 import type { BankCardInput } from './bank-card';
 import { addCard, deleteCard, listCards, updateCard } from './cards';
 import { replaceContents } from './contents';
@@ -161,7 +163,7 @@ describe('vault entries', () => {
     await addEntry(db, gmail);
     const restored: Entry[] = [{ ...gmail, title: 'Restored', id: 'r1', icon: null, history: [], apps: [], createdAt: 5, updatedAt: 6 }];
 
-    await replaceContents(db, { entries: restored, cards: [] });
+    await replaceContents(db, { entries: restored, cards: [], accounts: [] });
 
     expect(await listEntries(db)).toEqual(restored);
   });
@@ -171,7 +173,7 @@ describe('vault entries', () => {
     const kept = await addEntry(db, gmail);
     const duplicate: Entry = { ...gmail, id: 'same', icon: null, history: [], apps: [], createdAt: 1, updatedAt: 1 };
 
-    await expect(replaceContents(db, { entries: [duplicate, duplicate], cards: [] })).rejects.toThrow();
+    await expect(replaceContents(db, { entries: [duplicate, duplicate], cards: [], accounts: [] })).rejects.toThrow();
 
     expect((await listEntries(db)).map((entry) => entry.id)).toEqual([kept.id]);
   });
@@ -257,7 +259,7 @@ describe('extra fields', () => {
     const db = await openMigrated();
     const entry = await addEntry(db, { ...gmail, extras });
 
-    await replaceContents(db, { entries: [entry], cards: [] });
+    await replaceContents(db, { entries: [entry], cards: [], accounts: [] });
 
     expect(await listEntries(db)).toEqual([entry]);
   });
@@ -317,7 +319,7 @@ it('remembers linked apps, and an edit or a restore keeps them', async () => {
   await updateEntry(db, id, { ...gmail, title: 'Mail' });
   expect((await findEntry(db, id))?.apps).toEqual([app]);
 
-  await replaceContents(db, { entries: await listEntries(db), cards: [] });
+  await replaceContents(db, { entries: await listEntries(db), cards: [], accounts: [] });
   expect((await findEntry(db, id))?.apps).toEqual([app]);
 });
 
@@ -364,14 +366,70 @@ describe('bank cards', () => {
     const db = await openMigrated();
     await addEntry(db, gmail);
     await addCard(db, debit);
-    const before = { entries: await listEntries(db), cards: await listCards(db) };
+    const before = { entries: await listEntries(db), cards: await listCards(db), accounts: [] };
     const [card] = before.cards;
 
-    await expect(replaceContents(db, { entries: [], cards: [card, card] })).rejects.toThrow();
-    expect({ entries: await listEntries(db), cards: await listCards(db) }).toEqual(before);
+    await expect(replaceContents(db, { entries: [], cards: [card, card], accounts: [] })).rejects.toThrow();
+    expect({ entries: await listEntries(db), cards: await listCards(db), accounts: [] }).toEqual(before);
 
-    await replaceContents(db, { entries: [], cards: [{ ...card, name: 'Restored' }] });
+    await replaceContents(db, { entries: [], cards: [{ ...card, name: 'Restored' }], accounts: [] });
     expect(await listEntries(db)).toEqual([]);
     expect((await listCards(db)).map(({ name }) => name)).toEqual(['Restored']);
+  });
+});
+
+describe('bank accounts', () => {
+  const savings: BankAccountInput = {
+    bank: 'everyday Bank',
+    holder: 'Anna Example',
+    number: '001234567890',
+    ifsc: 'ABCD0123456',
+    branch: 'Lake Road',
+    kind: 'Savings',
+    upi: 'anna@bank',
+    color: '#2447D8',
+  };
+
+  it('are saved, listed by bank, changed and deleted', async () => {
+    const db = await openMigrated();
+    await addAccount(db, { ...savings, bank: 'Travel Bank' }, 1000);
+    await addAccount(db, savings, 1000);
+    const [first, second] = await listAccounts(db);
+    expect([first.bank, second.bank]).toEqual(['everyday Bank', 'Travel Bank']);
+
+    await updateAccount(db, first.id, { ...savings, branch: 'Hill Road', kind: 'Current' }, 2000);
+    await deleteAccount(db, second.id);
+
+    expect(await listAccounts(db)).toEqual([
+      { ...savings, id: first.id, branch: 'Hill Road', kind: 'Current', createdAt: 1000, updatedAt: 2000 },
+    ]);
+  });
+
+  it('can be added to a vault made before they existed, which keeps its entries and cards', async () => {
+    const db = await openMigrated();
+    const kept = await addEntry(db, gmail);
+    await addCard(db, { name: 'Card', kind: 'Debit', number: '4111111111111111', holder: '', expiry: '', code: '', notes: '', color: '' });
+    const cards = await listCards(db);
+    await db.execAsync('DROP TABLE accounts; PRAGMA user_version = 6;');
+
+    await migrate(db);
+    await addAccount(db, savings);
+
+    expect(await listEntries(db)).toEqual([kept]);
+    expect(await listCards(db)).toEqual(cards);
+    expect(await listAccounts(db)).toHaveLength(1);
+  });
+
+  it('are replaced by a restore, and kept when it fails part way', async () => {
+    const db = await openMigrated();
+    await addAccount(db, savings);
+    const before = await listAccounts(db);
+    const [account] = before;
+
+    await expect(replaceContents(db, { entries: [], cards: [], accounts: [account, account] })).rejects.toThrow();
+    expect(await listAccounts(db)).toEqual(before);
+
+    await replaceContents(db, { entries: [], cards: [], accounts: [{ ...account, bank: 'Restored' }] });
+    expect((await listAccounts(db)).map(({ bank }) => bank)).toEqual(['Restored']);
   });
 });
