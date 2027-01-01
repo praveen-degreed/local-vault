@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.0",
+    "date": "2027-01-01",
+    "changes": [
+      "Keep your bank account details, and share them in a few taps",
+      "Choose what to send, and see the message first"
+    ]
+  },
+  {
     "version": "0.9.1",
     "date": "2027-01-01",
     "changes": ["A new logo: four tiles, like the vault itself"]

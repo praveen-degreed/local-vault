@@ -1,25 +1,34 @@
+import { insertAccount } from './accounts';
+import type { BankAccount } from './bank-account';
 import type { BankCard } from './bank-card';
 import { insertCard } from './cards';
 import { insertEntry, type SqlDatabase } from './entries';
 import type { Entry } from './entry';
 
 /** Everything a vault holds, and so everything a backup has to hold. */
-export type VaultContents = { entries: Entry[]; cards: BankCard[] };
+export type VaultContents = { entries: Entry[]; cards: BankCard[]; accounts: BankAccount[] };
 
 /** Swaps the whole vault for the given contents, all or nothing. Used when restoring a backup. */
-export function replaceContents(db: SqlDatabase, { entries, cards }: VaultContents): Promise<void> {
+export function replaceContents(db: SqlDatabase, { entries, cards, accounts }: VaultContents): Promise<void> {
   return db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM entries', []);
     await db.runAsync('DELETE FROM cards', []);
+    await db.runAsync('DELETE FROM accounts', []);
     for (const entry of entries) await insertEntry(db, entry);
     for (const card of cards) await insertCard(db, card);
+    for (const account of accounts) await insertAccount(db, account);
   });
 }
 
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
-/** "12 passwords and 2 cards", or only the passwords when there are no cards. */
-export function describeContents({ entries, cards }: VaultContents): string {
-  const passwords = count(entries.length, 'password');
-  return cards.length === 0 ? passwords : `${passwords} and ${count(cards.length, 'card')}`;
+/** "12 passwords, 2 cards and 1 bank account". Cards and accounts are left out when there are none. */
+export function describeContents({ entries, cards, accounts }: VaultContents): string {
+  const parts = [
+    count(entries.length, 'password'),
+    ...(cards.length > 0 ? [count(cards.length, 'card')] : []),
+    ...(accounts.length > 0 ? [count(accounts.length, 'bank account')] : []),
+  ];
+  const last = parts.pop();
+  return parts.length === 0 ? `${last}` : `${parts.join(', ')} and ${last}`;
 }

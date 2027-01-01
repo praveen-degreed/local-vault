@@ -38,6 +38,9 @@ function RootNavigator() {
         <Stack.Screen name="entry/form" />
         <Stack.Screen name="card/[id]" />
         <Stack.Screen name="card/form" />
+        <Stack.Screen name="account/[id]" />
+        <Stack.Screen name="account/form" />
+        <Stack.Screen name="account/share" />
         <Stack.Screen name="change-password" />
         <Stack.Screen name="pin" />
         <Stack.Screen name="backup" />

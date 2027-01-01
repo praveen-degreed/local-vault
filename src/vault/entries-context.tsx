@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { addAccount, deleteAccount, listAccounts, updateAccount } from './accounts';
+import type { BankAccount, BankAccountInput } from './bank-account';
 import type { BankCard, BankCardInput } from './bank-card';
 import { findBrandIcon } from './brand-icons';
 import { addCard, deleteCard, listCards, updateCard } from './cards';
@@ -16,6 +18,8 @@ type EntriesStore = {
   entries: Entry[];
   /** Every bank card in the open vault, alphabetical. Empty while locked. */
   cards: BankCard[];
+  /** Every bank account in the open vault, alphabetical. Empty while locked. */
+  accounts: BankAccount[];
   /** True once the open vault's contents are loaded. False while locked or still loading. */
   ready: boolean;
   /** Goes up every time something a backup holds has changed. */
@@ -34,6 +38,9 @@ type EntriesStore = {
   addCard(input: BankCardInput): Promise<void>;
   updateCard(id: string, input: BankCardInput): Promise<void>;
   removeCard(id: string): Promise<void>;
+  addAccount(input: BankAccountInput): Promise<void>;
+  updateAccount(id: string, input: BankAccountInput): Promise<void>;
+  removeAccount(id: string): Promise<void>;
   /** Swaps the whole vault for the given contents, all or nothing. */
   replaceAll(contents: VaultContents): Promise<void>;
   /** Downloads a site icon for every entry that has neither a built-in nor a downloaded one. */
@@ -51,18 +58,19 @@ export function useEntries(): EntriesStore {
 }
 
 async function loadContents(db: Parameters<typeof listEntries>[0]): Promise<VaultContents> {
-  return { entries: await listEntries(db), cards: await listCards(db) };
+  return { entries: await listEntries(db), cards: await listCards(db), accounts: await listAccounts(db) };
 }
 
-/** Keeps the entries and cards in memory while the vault is unlocked and drops it the moment it locks. */
+/** Keeps the vault's contents in memory while the vault is unlocked and drops them the moment it locks. */
 export function EntriesProvider({ children }: { children: ReactNode }) {
   const { db } = useVault();
   const { preferences } = usePreferences();
   // The contents are remembered together with the database they came from, so a lock hides them at once.
-  const [loaded, setLoaded] = useState<{ db: unknown } & VaultContents>({ db: null, entries: [], cards: [] });
+  const [loaded, setLoaded] = useState<{ db: unknown } & VaultContents>({ db: null, entries: [], cards: [], accounts: [] });
   const ready = db != null && loaded.db === db;
   const entries = ready ? loaded.entries : [];
   const cards = ready ? loaded.cards : [];
+  const accounts = ready ? loaded.accounts : [];
   const [revision, setRevision] = useState(0);
 
   function markChanged() {
@@ -114,6 +122,7 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
   const store: EntriesStore = {
     entries,
     cards,
+    accounts,
     ready,
     revision,
     markChanged,
@@ -146,6 +155,18 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
     },
     async removeCard(id) {
       await deleteCard(requireDb(), id);
+      await reload();
+    },
+    async addAccount(input) {
+      await addAccount(requireDb(), input);
+      await reload();
+    },
+    async updateAccount(id, input) {
+      await updateAccount(requireDb(), id, input);
+      await reload();
+    },
+    async removeAccount(id) {
+      await deleteAccount(requireDb(), id);
       await reload();
     },
     async downloadMissingIcons() {

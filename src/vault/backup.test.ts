@@ -1,6 +1,7 @@
 import { decryptBackup, encryptBackup } from '@/crypto/envelope';
 
 import { nameBackupFile, parseBackup, serializeBackup, UnreadableBackupError } from './backup';
+import type { BankAccount } from './bank-account';
 import type { BankCard } from './bank-card';
 import type { Entry } from './entry';
 
@@ -34,26 +35,26 @@ const wrap = (entries: unknown) => JSON.stringify({ version: 1, exportedAt: 0, e
 
 describe('backup contents', () => {
   it('reads back exactly the entries that were written', () => {
-    expect(parseBackup(serializeBackup({ entries: [gmail, bank], cards: [] }, 5000))).toEqual({ entries: [gmail, bank], cards: [] });
+    expect(parseBackup(serializeBackup({ entries: [gmail, bank], cards: [], accounts: [] }, 5000))).toEqual({ entries: [gmail, bank], cards: [], accounts: [] });
   });
 
   it('reads an empty vault', () => {
-    expect(parseBackup(serializeBackup({ entries: [], cards: [] }, 5000))).toEqual({ entries: [], cards: [] });
+    expect(parseBackup(serializeBackup({ entries: [], cards: [], accounts: [] }, 5000))).toEqual({ entries: [], cards: [], accounts: [] });
   });
 
   it('survives encryption and decryption with the master password', async () => {
-    const file = await encryptBackup('master password', serializeBackup({ entries: [gmail, bank], cards: [] }, 5000));
+    const file = await encryptBackup('master password', serializeBackup({ entries: [gmail, bank], cards: [], accounts: [] }, 5000));
 
-    expect(parseBackup(await decryptBackup('master password', file))).toEqual({ entries: [gmail, bank], cards: [] });
+    expect(parseBackup(await decryptBackup('master password', file))).toEqual({ entries: [gmail, bank], cards: [], accounts: [] });
   });
 
   it('drops fields it does not know', () => {
-    expect(parseBackup(wrap([{ ...gmail, extra: 'surprise' }]))).toEqual({ entries: [gmail], cards: [] });
+    expect(parseBackup(wrap([{ ...gmail, extra: 'surprise' }]))).toEqual({ entries: [gmail], cards: [], accounts: [] });
   });
 
   it.each([
     ['text that is not a backup', 'hello'],
-    ['a newer version', JSON.stringify({ version: 4, entries: [] })],
+    ['a newer version', JSON.stringify({ version: 5, entries: [] })],
     ['no entry list', JSON.stringify({ version: 1 })],
     ['an entry without a password', wrap([{ ...gmail, password: undefined }])],
     ['an entry with an unknown category', wrap([{ ...gmail, category: 'Games' }])],
@@ -71,14 +72,14 @@ describe('icons in a backup', () => {
   it('come back with their entries', () => {
     const withIcon = { ...gmail, icon: ICON };
 
-    expect(parseBackup(serializeBackup({ entries: [withIcon], cards: [] }, 0))).toEqual({ entries: [withIcon], cards: [] });
+    expect(parseBackup(serializeBackup({ entries: [withIcon], cards: [], accounts: [] }, 0))).toEqual({ entries: [withIcon], cards: [], accounts: [] });
   });
 
   it('are empty for a backup made before icons existed', () => {
     const { icon, ...old } = gmail;
 
     expect(icon).toBeNull();
-    expect(parseBackup(wrap([old]))).toEqual({ entries: [gmail], cards: [] });
+    expect(parseBackup(wrap([old]))).toEqual({ entries: [gmail], cards: [], accounts: [] });
   });
 
   it.each([
@@ -102,19 +103,19 @@ describe('extra fields in a backup', () => {
   };
 
   it('come back with their entry, in order', () => {
-    expect(parseBackup(serializeBackup({ entries: [gmail, withExtras], cards: [] }, 0))).toEqual({ entries: [gmail, withExtras], cards: [] });
+    expect(parseBackup(serializeBackup({ entries: [gmail, withExtras], cards: [], accounts: [] }, 0))).toEqual({ entries: [gmail, withExtras], cards: [], accounts: [] });
   });
 
   it('mark the file as version 2, so an older app refuses it instead of losing them', () => {
-    expect(JSON.parse(serializeBackup({ entries: [gmail, withExtras], cards: [] }, 0)).version).toBe(2);
-    expect(JSON.parse(serializeBackup({ entries: [gmail], cards: [] }, 0)).version).toBe(1);
+    expect(JSON.parse(serializeBackup({ entries: [gmail, withExtras], cards: [], accounts: [] }, 0)).version).toBe(2);
+    expect(JSON.parse(serializeBackup({ entries: [gmail], cards: [], accounts: [] }, 0)).version).toBe(1);
   });
 
   it('are empty for a backup made before they existed', () => {
     const { extras, ...old } = gmail;
 
     expect(extras).toEqual([]);
-    expect(parseBackup(wrap([old]))).toEqual({ entries: [gmail], cards: [] });
+    expect(parseBackup(wrap([old]))).toEqual({ entries: [gmail], cards: [], accounts: [] });
   });
 
   it.each([
@@ -133,9 +134,9 @@ describe('past passwords in a backup', () => {
   const changed: Entry = { ...gmail, history: [{ name: 'Password', value: 'older one', replacedAt: 1500 }] };
 
   it('come back, and mark the file as version 2', () => {
-    const contents = serializeBackup({ entries: [changed], cards: [] }, 0);
+    const contents = serializeBackup({ entries: [changed], cards: [], accounts: [] }, 0);
 
-    expect(parseBackup(contents)).toEqual({ entries: [changed], cards: [] });
+    expect(parseBackup(contents)).toEqual({ entries: [changed], cards: [], accounts: [] });
     expect(JSON.parse(contents).version).toBe(2);
   });
 
@@ -143,7 +144,7 @@ describe('past passwords in a backup', () => {
     const { history, ...old } = gmail;
 
     expect(history).toEqual([]);
-    expect(parseBackup(wrap([old]))).toEqual({ entries: [gmail], cards: [] });
+    expect(parseBackup(wrap([old]))).toEqual({ entries: [gmail], cards: [], accounts: [] });
   });
 
   it.each([
@@ -158,7 +159,7 @@ describe('linked apps in a backup', () => {
   const app = { packageName: 'com.google.android.gm', signer: 'AB12', name: 'Gmail' };
 
   it('come back with their entry', () => {
-    expect(parseBackup(serializeBackup({ entries: [{ ...gmail, apps: [app] }], cards: [] }, 0)).entries[0].apps).toEqual([app]);
+    expect(parseBackup(serializeBackup({ entries: [{ ...gmail, apps: [app] }], cards: [], accounts: [] }, 0)).entries[0].apps).toEqual([app]);
   });
 
   it('are empty for a backup made before they existed', () => {
@@ -191,12 +192,12 @@ describe('bank cards in a backup', () => {
   const wrapCards = (cards: unknown) => JSON.stringify({ version: 3, exportedAt: 0, entries: [], cards });
 
   it('come back next to the entries', () => {
-    const contents = { entries: [gmail], cards: [card] };
+    const contents = { entries: [gmail], cards: [card], accounts: [] };
     expect(parseBackup(serializeBackup(contents, 0))).toEqual(contents);
   });
 
   it('mark the file as version 3, so an older app refuses it instead of losing them', () => {
-    expect(JSON.parse(serializeBackup({ entries: [gmail], cards: [card] }, 0)).version).toBe(3);
+    expect(JSON.parse(serializeBackup({ entries: [gmail], cards: [card], accounts: [] }, 0)).version).toBe(3);
   });
 
   it.each([
@@ -209,6 +210,45 @@ describe('bank cards in a backup', () => {
     ['sharing an id', [card, card]],
   ])('are refused when they are %s', (_name, cards) => {
     expect(() => parseBackup(wrapCards(cards))).toThrow(UnreadableBackupError);
+  });
+});
+
+describe('bank accounts in a backup', () => {
+  const account: BankAccount = {
+    id: 'b1',
+    bank: 'Everyday Bank',
+    holder: 'Anna Example',
+    number: '001234567890',
+    ifsc: 'ABCD0123456',
+    branch: 'Lake Road',
+    kind: 'Savings',
+    upi: 'anna@bank',
+    color: '#2447D8',
+    createdAt: 1000,
+    updatedAt: 2000,
+  };
+  const wrapAccounts = (accounts: unknown) =>
+    JSON.stringify({ version: 4, exportedAt: 0, entries: [], cards: [], accounts });
+
+  it('come back next to the entries', () => {
+    const contents = { entries: [gmail], cards: [], accounts: [account] };
+    expect(parseBackup(serializeBackup(contents, 0))).toEqual(contents);
+  });
+
+  it('mark the file as version 4, so an older app refuses it instead of losing them', () => {
+    expect(JSON.parse(serializeBackup({ entries: [gmail], cards: [], accounts: [account] }, 0)).version).toBe(4);
+  });
+
+  it.each([
+    ['not a list', 'account'],
+    ['a list of text', ['account']],
+    ['without a holder', [{ ...account, holder: undefined }]],
+    ['with letters in the number', [{ ...account, number: '0012x' }]],
+    ['of an unknown kind', [{ ...account, kind: 'Secret' }]],
+    ['without dates', [{ ...account, updatedAt: null }]],
+    ['sharing an id', [account, account]],
+  ])('are refused when they are %s', (_name, accounts) => {
+    expect(() => parseBackup(wrapAccounts(accounts))).toThrow(UnreadableBackupError);
   });
 });
 
