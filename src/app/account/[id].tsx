@@ -11,6 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { listDetails, type BankAccount } from '@/vault/bank-account';
 import { maskCardNumber } from '@/vault/bank-card';
 import { copySecret } from '@/vault/clipboard';
+import { KEPT_DAYS } from '@/vault/deleted';
 import { useEntries } from '@/vault/entries-context';
 import { usePreferences } from '@/vault/preferences';
 
@@ -32,7 +33,7 @@ export default function AccountScreen() {
 function AccountDetails({ account }: { account: BankAccount }) {
   const theme = useTheme();
   const seconds = usePreferences().preferences.clipboardSeconds;
-  const { removeAccount } = useEntries();
+  const { remove } = useEntries();
   const [numberShown, setNumberShown] = useState(false);
   const [notice, setNotice] = useNotice();
 
@@ -42,14 +43,14 @@ function AccountDetails({ account }: { account: BankAccount }) {
   }
 
   function confirmDelete() {
-    Alert.alert(`Delete ${account.bank}?`, 'This bank account will be removed from the vault. This cannot be undone.', [
+    Alert.alert(`Delete ${account.bank}?`, `It stays in Settings, Recently deleted, for ${KEPT_DAYS} days.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
           router.back();
-          await removeAccount(account.id);
+          await remove('account', account.id);
         },
       },
     ]);

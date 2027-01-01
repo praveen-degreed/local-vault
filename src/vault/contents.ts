@@ -2,13 +2,17 @@ import { insertAccount } from './accounts';
 import type { BankAccount } from './bank-account';
 import type { BankCard } from './bank-card';
 import { insertCard } from './cards';
+import { forgetDeleted } from './deleted';
 import { insertEntry, type SqlDatabase } from './entries';
 import type { Entry } from './entry';
 
 /** Everything a vault holds, and so everything a backup has to hold. */
 export type VaultContents = { entries: Entry[]; cards: BankCard[]; accounts: BankAccount[] };
 
-/** Swaps the whole vault for the given contents, all or nothing. Used when restoring a backup. */
+/**
+ * Swaps the whole vault for the given contents, all or nothing. Used when restoring a backup.
+ * What was deleted can still be brought back, except for what the backup already brings back.
+ */
 export function replaceContents(db: SqlDatabase, { entries, cards, accounts }: VaultContents): Promise<void> {
   return db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM entries', []);
@@ -17,6 +21,7 @@ export function replaceContents(db: SqlDatabase, { entries, cards, accounts }: V
     for (const entry of entries) await insertEntry(db, entry);
     for (const card of cards) await insertCard(db, card);
     for (const account of accounts) await insertAccount(db, account);
+    for (const { id } of [...entries, ...cards, ...accounts]) await forgetDeleted(db, id);
   });
 }
 
