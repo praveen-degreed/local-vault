@@ -1,7 +1,6 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-import { Icon } from '@/components/icon';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
@@ -16,7 +15,7 @@ export function KeyholeArt({ compact = false }: Props) {
   return (
     <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={styles.art}>
       {art === 'shapes' && <Shapes compact={compact} />}
-      {art === 'shield' && <Shield compact={compact} />}
+      {art === 'logo' && <Logo compact={compact} />}
       {art === 'keyhole' && <Keyhole compact={compact} />}
     </View>
   );
@@ -50,17 +49,22 @@ function Shapes({ compact }: Required<Props>) {
   );
 }
 
-/** A shield on a rounded square, with room around it. */
-function Shield({ compact }: Required<Props>) {
-  const theme = useTheme();
+/** The app icon, with room around it. scripts/build-app-icon.py draws the same shapes. */
+function Logo({ compact }: Required<Props>) {
   const { height } = useWindowDimensions();
   const size = compact ? 76 : 128;
 
   return (
-    <View style={[styles.shield, { height: compact ? 120 : height * 0.38 }]}>
-      <View style={[styles.badge, { width: size, height: size, backgroundColor: theme.primary, borderRadius: size * 0.27 }]}>
-        <Icon name="shield" color={theme.onPrimary} size={size * 0.5} />
-      </View>
+    <View style={[styles.logo, { height: compact ? 120 : height * 0.38 }]}>
+      <Svg width={size} height={size} viewBox="0 0 100 100">
+        <Rect width={100} height={100} rx={27} fill="#FFFFFF" />
+        <Rect x={19} y={19} width={29} height={29} rx={8.5} fill="#FF8A3D" />
+        <Rect x={52} y={19} width={29} height={29} rx={8.5} fill="#5FD3A6" />
+        <Rect x={19} y={52} width={29} height={29} rx={8.5} fill="#FF9EC4" />
+        <Rect x={52} y={52} width={29} height={29} rx={8.5} fill="#FFD23F" />
+        <Circle cx={66.5} cy={60.8} r={6.2} fill="#14151A" />
+        <Path d="M63.8 63h5.4l3 14.2H60.8z" fill="#14151A" />
+      </Svg>
     </View>
   );
 }
@@ -82,7 +86,6 @@ function Keyhole({ compact }: Required<Props>) {
 
 const styles = StyleSheet.create({
   art: { alignItems: 'center' },
-  shield: { justifyContent: 'center' },
-  badge: { alignItems: 'center', justifyContent: 'center' },
+  logo: { justifyContent: 'center' },
   keyhole: { alignSelf: 'stretch', justifyContent: 'flex-end' },
 });

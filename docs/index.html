@@ -4,153 +4,286 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LocalVault: passwords that stay on your phone</title>
+<meta name="claude:search" content="Home page of LocalVault, a free, open-source password manager app for Android. Colourful landing page with animated app pictures, a password demo, a theme picker, and steps to install and update.">
 <meta name="description" content="A free, open-source password manager for Android. Your passwords are encrypted and stay on your phone.">
 <meta property="og:title" content="LocalVault">
 <meta property="og:description" content="A free, open-source password manager for Android. Your passwords stay on your phone.">
-<meta property="og:image" content="https://praveen-degreed.github.io/local-vault/img/icon.png">
+<meta property="og:image" content="https://praveen-degreed.github.io/local-vault/img/share.jpg">
 <link rel="icon" href="img/icon.png">
-<!-- This page loads nothing from other sites and runs no scripts. -->
+<link rel="preload" href="fonts/bricolage-800.woff2" as="font" type="font/woff2" crossorigin>
+<!-- This page loads nothing from other sites and runs no scripts. All movement is CSS. -->
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#071218);--ink:light-dark(#10212a,#eaf3f6);--soft:light-dark(#4a5c64,#a9bec6);--link:light-dark(#0a5f7a,#86ddf2);--line:light-dark(#d5e1e5,#22343c);--tint:light-dark(#e3f4f8,#0d2029)}
+@font-face{font-family:Bricolage;src:url(fonts/bricolage-500.woff2) format("woff2");font-weight:400 600;font-display:swap}
+@font-face{font-family:Bricolage;src:url(fonts/bricolage-800.woff2) format("woff2");font-weight:700 800;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1014);--ink:light-dark(#14151a,#f6f6f8);--soft:light-dark(#5a5d68,#b4b6c0);--line:light-dark(#dcdee5,#343741);--card:light-dark(#f0f1f4,#1e2027);--link:light-dark(#2447d8,#afc0ff);
+--blue:#2447d8;--purple:#6b3fd4;--mint:#5fd3a6;--yellow:#ffd23f;--orange:#ff8a3d;--pink:#ff9ec4;--dark:#14151a;--out:cubic-bezier(.2,.9,.25,1)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,Roboto,"Segoe UI",sans-serif;overflow-x:clip}
-.band{padding:clamp(48px,7vw,96px) max(5vw,20px)}
-.in{max-width:1120px;margin:auto}
-h1,h2{line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
-h1{font-size:clamp(40px,6vw,64px);font-weight:650}
-h2{font-size:clamp(29px,3.6vw,42px);font-weight:650}
-h3{font-size:19px;margin:0 0 4px}
-p{margin:0;max-width:62ch}
-a{color:var(--link);text-underline-offset:3px}
-a:focus-visible{outline:3px solid #38cde8;outline-offset:3px;border-radius:6px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.5 Bricolage,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;margin:0;text-wrap:balance}
+h1{font-size:clamp(46px,7.200vw,98px);line-height:.96;letter-spacing:-.035em}
+h2{font-size:clamp(36px,5vw,66px);line-height:1;letter-spacing:-.03em}
+h3{font-size:22px;line-height:1.15;letter-spacing:-.01em}
+p{margin:0;max-width:56ch}
+ul,ol{margin:0;padding:0;list-style:none}
 img{display:block;max-width:100%;height:auto}
-.phone{border-radius:34px;border:8px solid #04151d;background:#04151d;box-shadow:0 28px 60px rgba(2,20,28,.38);width:100%}
-.hero{background:linear-gradient(170deg,#0b5c8a,#0a7c96);color:#fff;padding-top:22px;padding-bottom:0;overflow:hidden}
-.hero a{color:#fff}
-.hero a:focus-visible{outline-color:#fff}
-nav{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;min-height:48px}
-nav a{text-decoration:none;padding:10px 0}
-nav a:hover{text-decoration:underline}
-nav .name{display:flex;gap:12px;align-items:center;font-weight:650;font-size:20px;margin-right:auto}
-.name img{width:40px;border-radius:10px}
-.top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,6vw,90px);align-items:center}
-.top p{font-size:20px;color:#d5f0f7;margin:22px 0 30px;max-width:34ch}
-.top .phone{max-width:340px;margin:44px auto -170px}
-.hero .get{display:inline-block;background:#38cde8;color:#03222b;font-weight:650;font-size:18px;text-decoration:none;padding:16px 28px;border-radius:16px}
-.get:hover{background:#6adcf0}
-.hero small{display:block;font-size:15px;color:#d5f0f7;margin-top:14px;padding-bottom:36px}
-.lead{color:var(--soft);font-size:19px;margin-top:16px}
-.leaves{width:100%;border-collapse:collapse;margin-top:36px}
-.leaves th,.leaves td{text-align:left;vertical-align:top;padding:18px 24px 18px 0;border-top:1px solid var(--line)}
-.leaves th{width:30%;font-weight:650}
-.tint{background:var(--tint)}
-.use{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(32px,6vw,90px);align-items:center}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.pair>:last-child{margin-top:56px}
-.pair .phone{border-width:5px;border-radius:22px}
-dl{margin:32px 0 0;display:grid;gap:20px}
-dt{font-weight:650;font-size:19px}
-dd{margin:2px 0 0;color:var(--soft)}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,90px);margin-top:36px}
-ol{margin:12px 0 0;padding-left:24px}
-li{margin-bottom:10px;padding-left:4px}
-.warn{margin-top:18px;font-weight:650}
-footer{background:#071218;color:#d5f0f7}
-footer .in{display:flex;flex-wrap:wrap;gap:8px 28px}
-footer p{margin-right:auto}
-footer a{color:#86ddf2;padding:4px 0}
-footer.band{padding-block:36px}
+a{color:var(--link);text-underline-offset:4px}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:8px}
+.band{padding:clamp(72px,10vw,150px) max(5vw,20px);position:relative;overflow:clip}
+.in{max-width:1240px;margin:auto;position:relative}
+.lead{font-size:clamp(18px,1.700vw,22px);margin-top:22px;max-width:40ch}
+.get{display:inline-flex;align-items:center;gap:12px;min-height:60px;padding:0 30px;border-radius:30px;background:var(--yellow);color:var(--dark);font-weight:700;font-size:19px;text-decoration:none;transition:transform .25s var(--out)}
+.get:hover{transform:translateY(-3px)}
+.get svg{width:22px;transition:transform .25s var(--out)}.get:hover svg{transform:translateY(3px)}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* A phone. Its picture is a real screen of the app. */
+.phone{position:relative;border-radius:13% / 5.900%;background:#07080b;padding:2.600%;box-shadow:0 0 0 1px #3b3e48,0 40px 70px -20px rgba(8,10,30,.55)}
+.phone>img{border-radius:10% / 4.500%;width:100%}
+
+/* First screen */
+.hero{background:var(--blue);color:#fff;padding-top:20px;padding-bottom:clamp(40px,5vw,72px)}
+.hero a:not(.get){color:#fff}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 28px;min-height:56px;position:relative;z-index:2}
+nav a{text-decoration:none;padding:10px 0}nav a:hover{text-decoration:underline}
+nav .name{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;margin-right:auto}
+.name img{border-radius:11px}
+.top{display:grid;grid-template-columns:minmax(0,1.250fr) minmax(0,1fr);align-items:center;gap:clamp(24px,5vw,80px);margin-top:clamp(20px,3vw,40px)}
+.top h1 span{display:block}
+.top .lead{margin:28px 0 34px}
+.top small{display:block;font-size:16px;margin-top:16px}
+.stage{position:relative;width:min(100%,318px);margin-inline:auto}
+.stage::before{content:"";position:absolute;width:190%;aspect-ratio:1;border-radius:50%;background:#3a5be6;left:-45%;top:4%}
+.fly{position:absolute;inset:1.250% 2.600%}
+.fly img{position:absolute;filter:none}
+.snap{position:absolute;right:-17%;bottom:7%;width:36%;aspect-ratio:1;border-radius:50%;background:var(--yellow);color:var(--dark);display:grid;place-items:center;box-shadow:0 18px 30px -10px rgba(8,10,30,.5)}
+.snap svg{width:54%;stroke-width:2.300}.snap rect{fill:currentColor}
+
+/* What uses the internet */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.150fr);gap:clamp(36px,7vw,110px);align-items:start}
+.net li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 24px;padding:28px 0;border-top:2px solid var(--line)}
+.net li:last-child{border-bottom:2px solid var(--line)}
+.net p{color:var(--soft);grid-column:2}
+.off{grid-row:1 / 3;width:76px;height:44px;border-radius:22px;background:var(--line);padding:5px;margin-top:-6px}
+.off::before{content:"";display:block;width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3)}
+.net b{font-weight:500;font-size:16px;color:var(--soft);margin-left:8px;letter-spacing:0;white-space:nowrap}
+
+/* Bank cards */
+.pay{background:var(--mint);color:var(--dark)}
+.pay .in{display:grid;grid-template-columns:minmax(0,1.200fr) minmax(0,1fr);gap:clamp(36px,6vw,90px);align-items:center}
+.cards{position:relative;perspective:1400px;padding:4% 0 20%}
+.cards img{width:80%;border-radius:7% / 11%;box-shadow:0 34px 50px -22px rgba(5,40,28,.6)}
+.cards .back{margin-left:20%;transform:rotate(7deg)}
+.cards .front{position:absolute;left:0;top:30%;transform:rotate(-6deg)}
+
+/* Password demo */
+.make{background:var(--purple);color:#fff;text-align:center}
+.make .lead{margin-inline:auto}
+.pw{display:flex;justify-content:center;font:700 clamp(19px,5.400vw,76px)/1.250 ui-monospace,"Roboto Mono",Menlo,monospace;margin:clamp(40px,5vw,70px) 0 22px}
+.pw span{height:1.250em;width:1.150ch;overflow:hidden}
+.pw i,.pw b{display:block;font:inherit}
+.pw b{width:1.150ch;overflow-wrap:anywhere;word-break:break-all;transition:transform calc(.6s + var(--i)*.05s) var(--out)}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:980px;margin:0 auto 34px}
+.bars i{height:10px;border-radius:5px;background:var(--mint);transform-origin:0 50%}
+.again{position:absolute;opacity:0}
+.make label{display:inline-flex;align-items:center;min-height:60px;padding:0 32px;border-radius:30px;background:#fff;color:var(--dark);font-weight:700;font-size:19px;cursor:pointer;transition:transform .25s var(--out)}
+.make label:hover{transform:translateY(-3px)}
+.again:focus-visible~label{outline:3px solid #fff;outline-offset:4px}
+.again:checked~.pw b{transform:translateY(-11.250em)}
+.make small{display:block;font-size:16px;margin-top:18px}
+
+/* Themes */
+.looks{--f:#ff9ec4;--t:#14151a;background:var(--f);color:var(--t);transition:background-color .5s,color .5s}
+.looks:has(#calm:checked){--f:#3d45d6;--t:#fff}
+.looks:has(#bold:checked){--f:#ff5a26;--t:#0c0e12}
+.looks .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.150fr);gap:clamp(36px,6vw,90px);align-items:center}
+fieldset{border:0;margin:34px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:12px}
+legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+fieldset input{position:absolute;opacity:0}
+fieldset label{display:flex;align-items:center;min-height:56px;padding:0 28px;border-radius:28px;border:2px solid var(--t);font-weight:700;font-size:19px;cursor:pointer;transition:background-color .3s,color .3s}
+fieldset input:checked+label{background:var(--t);color:var(--f)}
+fieldset input:focus-visible+label{outline:3px solid var(--t);outline-offset:4px}
+.sets{display:grid}
+.sets>div{grid-area:1/1;display:grid;grid-template-columns:1fr 1fr;gap:6%;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.sets .phone{transition:transform .8s var(--out);transform:translateY(90px) rotate(5deg)}
+.sets .phone:last-child{margin-top:22%;margin-bottom:-22%;transform:translateY(150px) rotate(-5deg)}
+.looks:has(#colour:checked) .s1,.looks:has(#calm:checked) .s2,.looks:has(#bold:checked) .s3{opacity:1;visibility:visible}
+.looks:has(#colour:checked) .s1 .phone,.looks:has(#calm:checked) .s2 .phone,.looks:has(#bold:checked) .s3 .phone{transform:none}
+
+/* Everything else, drawn like the vault itself */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:clamp(36px,5vw,64px)}
+.tiles li{border-radius:30px;padding:26px;min-height:290px;display:flex;flex-direction:column;color:var(--dark);transition:transform .35s var(--out)}
+.tiles li:hover{transform:translateY(-8px) rotate(-1deg)}
+.tiles svg{width:54px;stroke-width:1.900;margin-bottom:auto}
+.tiles h3{margin:30px 0 8px}.tiles p{font-size:17px;line-height:1.4}
+.mint{background:var(--mint)}.yellow{background:var(--yellow)}.orange{background:var(--orange)}.pink{background:var(--pink)}
+.tiles .blue{background:var(--blue);color:#fff}.tiles .purple{background:var(--purple);color:#fff}
+
+/* Install */
+.start{background:var(--yellow);color:var(--dark)}
+.start a:not(.get){color:inherit;font-weight:700}
+.start .get{background:var(--dark);color:#fff}
+.start .two{margin-top:clamp(36px,5vw,60px);grid-template-columns:minmax(0,1.400fr) minmax(0,1fr)}
+.start ol{counter-reset:n;margin:22px 0 34px}
+.start ol li{counter-increment:n;display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:20px;padding:16px 0;border-top:2px solid rgba(20,21,26,.18);font-size:19px}
+.start ol li::before{content:counter(n);width:52px;height:52px;border-radius:50%;background:var(--dark);color:var(--yellow);display:grid;place-items:center;font-weight:800;font-size:23px}
+.keep{background:var(--dark);color:#fff;border-radius:30px;padding:clamp(26px,3vw,40px)}
+.keep p{margin-top:12px}.keep h3+p+h3{margin-top:30px}
+
+footer{background:#0f1014;color:#f6f6f8;padding:44px max(5vw,20px)}
+footer .in{display:flex;flex-wrap:wrap;gap:8px 30px;align-items:center}
+footer p{margin-right:auto}footer a{color:#fff;padding:8px 0}
+
+@media(max-width:980px){.tiles{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){
- .top,.use,.cols{grid-template-columns:minmax(0,1fr)}
- .top{padding-top:28px}
- .top .phone{max-width:290px;margin:0 auto -230px}
- .hero small{padding-bottom:0}
- nav .name{width:100%}
- .leaves th,.leaves td{display:block;width:auto;padding-right:0}
- .leaves td{border:0;padding-top:0}.leaves th{padding-bottom:4px}
- .top .phone{border-radius:26px;border-width:6px}
- .pair .phone{border-width:4px;border-radius:16px}
+ .top,.two,.start .two,.pay .in,.looks .in{grid-template-columns:minmax(0,1fr)}
+ nav a:not(.name){display:none}
+ .top{gap:52px}.stage{width:min(66%,270px)}
+ .pay .cards{order:2}
+ .tiles{gap:12px}.tiles li{padding:18px;border-radius:26px;min-height:236px}.tiles h3{font-size:19px;margin-top:22px}.tiles p{font-size:16px}.tiles svg{width:44px}
+ .net li{grid-template-columns:60px minmax(0,1fr);gap:4px 18px}.off{width:60px;height:36px;padding:4px}.off::before{width:28px;height:28px}
+ fieldset label{padding:0 20px;min-height:52px}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+@media(prefers-reduced-motion:no-preference){
+ .fly img{animation:fly 1.100s calc(.55s + var(--i)*.13s) var(--out) backwards}
+ @keyframes fly{from{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1.080)}}
+ .stage::before{animation:grow 1.200s var(--out) backwards}
+ @keyframes grow{from{transform:scale(.3)}}
+ .snap{animation:pop .6s 2.300s var(--out) backwards}
+ @keyframes pop{from{transform:scale(0) rotate(-40deg)}}
+ .snap path{animation:shut .32s 2.900s cubic-bezier(.5,0,.8,1.600) backwards}
+ @keyframes shut{from{transform:translateY(-4px)}}
+ .top h1 span{animation:rise .8s calc(var(--i)*.12s) var(--out) backwards}
+ @keyframes rise{from{transform:translateY(.14em)}}
+ @supports (animation-timeline:view()){
+  .cards .back,.cards .front,.pw i,.bars i,.off::before,.tiles li,.sets,.keep{animation-timing-function:linear;animation-fill-mode:both;animation-timeline:view()}
+  .cards .back{animation-name:back;animation-range:entry 0% cover 52%}
+  .cards .front{animation-name:front;animation-range:entry 0% cover 52%}
+  @keyframes back{from{transform:translate(28%,20%) rotateY(-50deg) rotate(24deg)}}
+  @keyframes front{from{transform:translate(-26%,46%) rotateY(50deg) rotate(-26deg)}}
+  .pw{view-timeline:--pw}
+  .pw i{animation-name:roll;animation-timeline:--pw;animation-range:entry 0% cover calc(20% + var(--i)*1%)}
+  @keyframes roll{from{transform:translateY(-10em)}}
+  .bars i{animation-name:fill;animation-range:entry 0% cover calc(20% + var(--i)*5%)}
+  @keyframes fill{from{transform:scaleX(.040)}}
+  .off::before{animation-name:slide;animation-range:entry 60% cover 38%}
+  @keyframes slide{from{transform:translateX(100%)}}
+  .tiles li{animation-name:settle;animation-range:entry 0% entry 90%}
+  @keyframes settle{from{translate:0 70px;rotate:4deg}}
+  .tiles li:nth-child(odd){animation-name:settle2}
+  @keyframes settle2{from{translate:0 110px;rotate:-4deg}}
+  .sets{animation-name:lift;animation-range:entry 0% cover 50%}
+  @keyframes lift{from{transform:translateY(140px)}}
+  .keep{animation-name:tip;animation-range:entry 0% cover 40%}
+  @keyframes tip{from{transform:rotate(5deg) translateY(60px)}}
+ }
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,::before{transition:none!important}}
 </style>
 </head>
 <body>
 <header class="band hero"><div class="in">
   <nav aria-label="Main">
-    <a class="name" href="./"><img src="img/icon.webp" alt="" width="40" height="40">LocalVault</a>
+    <a class="name" href="#top"><img src="img/icon.webp" alt="" width="42" height="42">LocalVault</a>
     <a href="#private">Privacy</a>
+    <a href="#features">Features</a>
     <a href="#install">Install</a>
     <a href="https://github.com/praveen-degreed/local-vault">Source code</a>
   </nav>
-  <div class="top">
+  <div class="top" id="top">
     <div>
-      <h1>Your keys. Your phone. Nobody else.</h1>
-      <p>LocalVault is a free password manager for Android. Your passwords are encrypted and stay on your phone.</p>
-      <a class="get" href="https://github.com/praveen-degreed/local-vault/releases/latest">Download for Android</a>
+      <h1><span style="--i:0">Your keys.</span> <span style="--i:1">Your phone.</span> <span style="--i:2">Nobody else.</span></h1>
+      <p class="lead">LocalVault is a free password manager for Android. Your passwords are encrypted and stay on your phone.</p>
+      <a class="get" href="https://github.com/praveen-degreed/local-vault/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>Download for Android</a>
       <small>Opens the newest version on GitHub. No account needed.</small>
     </div>
-    <picture><source srcset="img/vault-dark.webp" media="(prefers-color-scheme:dark)"><img class="phone" src="img/vault.webp" width="540" height="1200" alt="The LocalVault home screen with six sample passwords and a safety score of 100"></picture>
+    <div class="stage" role="img" aria-label="The LocalVault app on a phone. Sample passwords and bank cards fly into it, and a lock closes.">
+      <div class="phone"><img src="img/vault-empty.webp" width="540" height="1200" alt=""></div>
+      <div class="fly"><img src="img/t-bank.webp" alt="" style="left:3.89%;top:25.58%;width:40.83%;--x:-165%;--y:-60%;--r:-14deg;--i:0"><img src="img/t-travel.webp" alt="" style="left:47.69%;top:25.58%;width:40.83%;--x:120%;--y:-150%;--r:12deg;--i:1"><img src="img/t-amazon.webp" alt="" style="left:3.89%;top:38.71%;width:44.63%;--x:-140%;--y:30%;--r:10deg;--i:2"><img src="img/t-city.webp" alt="" style="left:51.48%;top:38.71%;width:44.63%;--x:105%;--y:-40%;--r:16deg;--i:3"><img src="img/t-github.webp" alt="" style="left:3.89%;top:55.58%;width:44.63%;--x:-120%;--y:40%;--r:-18deg;--i:4"><img src="img/t-gmail.webp" alt="" style="left:51.48%;top:55.58%;width:44.63%;--x:118%;--y:10%;--r:-10deg;--i:5"><img src="img/t-netflix.webp" alt="" style="left:3.89%;top:72.46%;width:44.63%;--x:-185%;--y:12%;--r:14deg;--i:6"><img src="img/t-shop.webp" alt="" style="left:51.48%;top:72.46%;width:44.63%;--x:100%;--y:22%;--r:-15deg;--i:7"></div>
+      <div class="snap"><svg viewBox="0 0 24 24"><path d="M7.500 11V7.500a4.500 4.500 0 0 1 9 0V11"/><rect x="5" y="11" width="14" height="10" rx="2.500"/></svg></div>
+    </div>
   </div>
 </div></header>
 
 <main>
-<section class="band" id="private"><div class="in">
-  <h2>Nothing leaves your phone unless you say so</h2>
-  <p class="lead">There is no LocalVault server, no advertising and no tracking. These three features use the internet, and all of them start switched off.</p>
-  <table class="leaves">
-    <tr><th scope="row">Google Drive backup</th><td>Saves an encrypted copy to your own Google Drive. The app can reach only its own hidden folder there, none of your other files.</td></tr>
-    <tr><th scope="row">Website icons</th><td>Asks a website for its icon when the app has none built in. Only that website sees the request.</td></tr>
-    <tr><th scope="row">Update check</th><td>Asks GitHub once a day for a newer version. Nothing from your vault is sent.</td></tr>
-  </table>
-  <p style="margin-top:28px">Read the <a href="https://github.com/praveen-degreed/local-vault/blob/master/PRIVACY.md">privacy policy</a> or <a href="https://github.com/praveen-degreed/local-vault#how-the-data-is-protected">how the encryption works</a>.</p>
+<section class="band" id="private"><div class="in two">
+  <div>
+    <h2>Nothing leaves your phone unless you say so</h2>
+    <p class="lead">There is no LocalVault server, no advertising and no tracking. Three features use the internet, and all of them start switched off.</p>
+    <p style="margin-top:26px"><a href="https://github.com/praveen-degreed/local-vault/blob/master/PRIVACY.md">Privacy policy</a> &nbsp;·&nbsp; <a href="https://github.com/praveen-degreed/local-vault#how-the-data-is-protected">How the encryption works</a></p>
+  </div>
+  <ul class="net">
+    <li><span class="off" aria-hidden="true"></span><h3>Google Drive backup <b>Starts off</b></h3><p>Saves an encrypted copy to your own Google Drive. The app can reach only its own hidden folder there, none of your other files.</p></li>
+    <li><span class="off" aria-hidden="true"></span><h3>Website icons <b>Starts off</b></h3><p>Asks a website for its icon when the app has none built in. Only that website sees the request.</p></li>
+    <li><span class="off" aria-hidden="true"></span><h3>Update check <b>Starts off</b></h3><p>Asks GitHub once a day for a newer version. Nothing from your vault is sent.</p></li>
+  </ul>
 </div></section>
 
-<section class="band tint"><div class="in use">
-  <div class="pair">
-    <picture><source srcset="img/create-dark.webp" media="(prefers-color-scheme:dark)"><img class="phone" src="img/create.webp" width="540" height="1200" loading="lazy" alt="The password generator with length and character choices"></picture>
-    <picture><source srcset="img/entry-dark.webp" media="(prefers-color-scheme:dark)"><img class="phone" src="img/entry.webp" width="540" height="1200" loading="lazy" alt="One saved login with buttons to show and copy the password"></picture>
+<section class="band pay"><div class="in">
+  <div class="cards">
+    <img class="back" src="img/c-travel.webp" width="800" height="504" loading="lazy" alt="A pink sample credit card, showing only its last four digits">
+    <img class="front" src="img/c-bank.webp" width="800" height="504" loading="lazy" alt="A blue sample debit card, showing only its last four digits">
   </div>
   <div>
-    <h2>Made for the logins you use every day</h2>
-    <dl>
-      <div><dt>Open it your way</dt><dd>Fingerprint, PIN or master password. It locks when you leave the app.</dd></div>
-      <div><dt>Make strong passwords</dt><dd>Create random ones, and see which of yours are weak or used twice.</dd></div>
-      <div><dt>Keep bank logins together</dt><dd>One entry can hold a customer ID, an account number and several passwords.</dd></div>
-      <div><dt>Go back to an old password</dt><dd>The last five are kept when you change one.</dd></div>
-      <div><dt>Move to a new phone</dt><dd>Restore an encrypted backup from a file or Google Drive.</dd></div>
-    </dl>
-    <p style="margin-top:28px;color:var(--soft)">It can also fill in logins inside other apps and in Chrome. Turn that on in Settings, under Autofill.</p>
+    <h2>Your bank cards, right where you need them</h2>
+    <p class="lead">Keep them next to your passwords. Only the last four digits show until you ask for the rest, and one tap copies the number when you pay online.</p>
   </div>
 </div></section>
 
-<section class="band" id="install"><div class="in">
-  <h2>Install and update</h2>
-  <div class="cols">
+<section class="band make"><div class="in">
+  <h2>Strong passwords, made for you</h2>
+  <p class="lead">Choose the length and the characters. LocalVault makes the password and remembers it for you.</p>
+  <input class="again" type="checkbox" id="again">
+  <div class="pw" aria-hidden="true"><span style="--i:0"><i><b>rHRq5+wnjHc6QhFZNz</b></i></span><span style="--i:1"><i><b>7qLEdLMBywSQ2nW4Jz</b></i></span><span style="--i:2"><i><b>#J?NnRaQS4B79P!#xG</b></i></span><span style="--i:3"><i><b>KSLfmf%N?$WvCj7C@N</b></i></span><span style="--i:4"><i><b>qAY!UCUphzGNHsVzQ$</b></i></span><span style="--i:5"><i><b>@dfYmPUcUPPUw7kQB@</b></i></span><span style="--i:6"><i><b>2QuK3xVbZ!f$yZZQp@</b></i></span><span style="--i:7"><i><b>vD9Drhhhyewf=JUesQ</b></i></span><span style="--i:8"><i><b>W7C+CH@7=8eF8@J9E*</b></i></span><span style="--i:9"><i><b>mBeeKKJDGN8LvUgTr6</b></i></span><span style="--i:10"><i><b>?f*4n!DyWjQ?T8EMW5</b></i></span><span style="--i:11"><i><b>9*kNBf5tM+hy%?64Ea</b></i></span><span style="--i:12"><i><b>TExbKr53FRgCxV?@dm</b></i></span><span style="--i:13"><i><b>xer=KufZmcbRXkm$3D</b></i></span><span style="--i:14"><i><b>LS4G=6pkr6Z!8@jCR+</b></i></span><span style="--i:15"><i><b>d9sy2xzwUu*WLayaSs</b></i></span></div>
+  <div class="bars" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i></div>
+  <label for="again">Show another</label>
+  <small>These two are examples. The app makes a new random one each time.</small>
+</div></section>
+
+<section class="band looks"><div class="in">
+  <div>
+    <h2>Pick the look you like</h2>
+    <p class="lead">Three themes, each in light and dark. Show your vault as tiles or as a list.</p>
+    <fieldset><legend>Theme</legend>
+      <input type="radio" name="look" id="colour" checked><label for="colour">Colour</label>
+      <input type="radio" name="look" id="calm"><label for="calm">Calm</label>
+      <input type="radio" name="look" id="bold"><label for="bold">Bold</label>
+    </fieldset>
+  </div>
+  <div class="sets">
+    <div class="s1"><div class="phone"><img src="img/vault-colour.webp" width="540" height="1200" loading="lazy" alt="The vault in the Colour theme"></div><div class="phone"><img src="img/card-colour.webp" width="540" height="1200" loading="lazy" alt="Bank cards in the Colour theme"></div></div><div class="s2"><div class="phone"><img src="img/vault-calm.webp" width="540" height="1200" loading="lazy" alt="The vault in the Calm theme"></div><div class="phone"><img src="img/card-calm.webp" width="540" height="1200" loading="lazy" alt="Bank cards in the Calm theme"></div></div><div class="s3"><div class="phone"><img src="img/vault-bold.webp" width="540" height="1200" loading="lazy" alt="The vault in the Bold theme"></div><div class="phone"><img src="img/card-bold.webp" width="540" height="1200" loading="lazy" alt="Bank cards in the Bold theme"></div></div>
+  </div>
+</div></section>
+
+<section class="band" id="features"><div class="in">
+  <h2>Made for the logins you use every day</h2>
+  <ul class="tiles"><li class="mint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4.5" y="11" width="15" height="10" rx="3"/></svg><h3>Open it your way</h3><p>Fingerprint, PIN or master password. It locks when you leave the app.</p></li><li class="purple"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg><h3>Fills in logins</h3><p>In other apps and in Chrome, once you turn it on in Settings.</p></li><li class="blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 10 12 14.500 16.500 10M4 17v4h16v-4"/></svg><h3>Brings your passwords over</h3><p>Import the ones you saved in Chrome.</p></li><li class="orange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.500 6v6c0 5 3.500 7.500 7.500 9 4-1.500 7.500-4 7.500-9V6z"/><path d="m9 12 2.200 2.200L15.500 10"/></svg><h3>Finds the weak ones</h3><p>A safety score shows which passwords are easy to guess or used twice.</p></li><li class="yellow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.500 12 4l9 5.500zM5.500 10v8M12 10v8M18.500 10v8M3 20.500h18"/></svg><h3>Keeps bank logins together</h3><p>A customer ID, an account number and several passwords in one entry.</p></li><li class="pink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 2"/></svg><h3>Remembers old passwords</h3><p>The last five are kept when you change one.</p></li><li class="mint"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="2"/><path d="M14 12h7M18 8.500l3.500 3.500-3.500 3.500"/></svg><h3>Moves to a new phone</h3><p>Restore an encrypted backup from a file or from Google Drive.</p></li><li class="blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 9A8 8 0 0 0 5 8M4.500 4v4.500H9M4.500 15A8 8 0 0 0 19 16M19.500 20v-4.500H15"/></svg><h3>Updates from inside</h3><p>It can tell you about a new version and install it for you.</p></li></ul>
+</div></section>
+
+<section class="band start" id="install"><div class="in">
+  <h2>On your phone in four steps</h2>
+  <div class="two">
     <div>
-      <h3>Install</h3>
-      <ol>
-        <li>On your Android phone, open the <a href="https://github.com/praveen-degreed/local-vault/releases/latest">newest version</a>.</li>
-        <li>Under Assets, tap the file that ends in <b>.apk</b>.</li>
-        <li>Open the downloaded file. Android asks once to allow installs from your browser.</li>
-        <li>Create your vault, and write down the recovery code it shows you.</li>
+      <ol style="margin-top:0">
+        <li><span>On your Android phone, open the <a href="https://github.com/praveen-degreed/local-vault/releases/latest">newest version</a>.</span></li>
+        <li><span>Under Assets, tap the file that ends in <b>.apk</b>.</span></li>
+        <li><span>Open the downloaded file. Android asks once to allow installs from your browser.</span></li>
+        <li><span>Create your vault, and write down the recovery code it shows you.</span></li>
       </ol>
-      <p class="warn">Nobody can reset your master password. If you lose both it and the recovery code, your vault can’t be opened.</p>
+      <a class="get" href="https://github.com/praveen-degreed/local-vault/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>Download for Android</a>
     </div>
-    <div>
-      <h3>Update</h3>
-      <ol>
-        <li>Export a backup from Settings, to be safe.</li>
-        <li>Install the new version over the old one. Your passwords stay.</li>
-      </ol>
-      <p>From version 0.5, the app can tell you about new versions and install them for you.</p>
-      <p class="warn">Don’t uninstall the old version first. That deletes your passwords.</p>
+    <div class="keep">
+      <h3>Keep the recovery code safe</h3>
+      <p>Nobody can reset your master password. If you lose both it and the recovery code, your vault can’t be opened.</p>
+      <h3>Updating? Install over the old one</h3>
+      <p>Your passwords stay. Don’t uninstall the old version first, because that deletes them. Export a backup from Settings before you update, to be safe.</p>
     </div>
   </div>
 </div></section>
 </main>
 
-<footer class="band"><div class="in">
+<footer><div class="in">
   <p>LocalVault is free and open source.</p>
   <a href="https://github.com/praveen-degreed/local-vault">Source code</a>
   <a href="https://github.com/praveen-degreed/local-vault/blob/master/PRIVACY.md">Privacy policy</a>

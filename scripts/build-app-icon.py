@@ -1,99 +1,77 @@
-"""Draws the app icon (a shield with a keyhole) and writes every image the app needs.
+"""Draws the logo (four tiles, one with a keyhole) and writes every image made from it.
 
 Run from the project root:  python3 scripts/build-app-icon.py
-Needs Pillow. The shapes are defined on a 120 x 120 grid and scaled per image.
+Needs Pillow. The shapes are measured on a 62 x 62 grid and scaled per image.
+src/components/keyhole-art.tsx draws the same logo on the Calm theme's welcome screen.
 """
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageDraw
 
-OUT = "assets/images/"
-GRADIENT_START = (11, 92, 138)  # Brand.gradientStart #0B5C8A
-GRADIENT_END = (10, 124, 150)  # Brand.gradientEnd   #0A7C96
+APP = "assets/images/"
+WEBSITE = "docs/img/"
 OVERSAMPLE = 4
 
-SHIELD_CENTER = (60.0, 60.5)
-SHIELD_HEIGHT = 77.0
+INK = "#14151A"
+WHITE = "#FFFFFF"
+GRID = 62
+TILE = 29
+CORNER = 8.5
+# Left and top of each tile, and its colour. The last one holds the keyhole.
+TILES = [(0, 0, "#FF8A3D"), (33, 0, "#5FD3A6"), (0, 33, "#FF9EC4"), (33, 33, "#FFD23F")]
+KEYHOLE_CIRCLE = (47.5, 41.8, 6.2)
+KEYHOLE_STEM = [(44.8, 44), (50.2, 44), (53.2, 58.2), (41.8, 58.2)]
 
 
-def cubic(p0, p1, p2, p3, steps=40):
-    points = []
-    for i in range(1, steps + 1):
-        t = i / steps
-        u = 1 - t
-        points.append(
-            (
-                u**3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t**3 * p3[0],
-                u**3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t**3 * p3[1],
-            )
-        )
-    return points
-
-
-def shield_outline():
-    points = [(60, 22), (91, 34), (91, 60)]
-    points += cubic((91, 60), (91, 79), (78, 92), (60, 99))
-    points += cubic((60, 99), (42, 92), (29, 79), (29, 60))
-    points += [(29, 34)]
-    return points
-
-
-KEYHOLE_CIRCLE = (60, 54, 9)
-KEYHOLE_STEM = [(55.5, 58), (64.5, 58), (68, 79), (52, 79)]
-
-
-def mark_mask(size, mark_height):
-    """The shield as a mask (255 = shield, 0 = outside and keyhole), centred in a square."""
+def logo(size, mark_size, one_colour=None):
+    """The four tiles centred in a see-through square. In one colour, the keyhole is a hole."""
     big = size * OVERSAMPLE
-    scale = mark_height * OVERSAMPLE / SHIELD_HEIGHT
+    scale = mark_size * OVERSAMPLE / GRID
+    start = (big - GRID * scale) / 2
 
-    def place(point):
-        return (
-            big / 2 + (point[0] - SHIELD_CENTER[0]) * scale,
-            big / 2 + (point[1] - SHIELD_CENTER[1]) * scale,
-        )
+    def place(*values):
+        return tuple(start + value * scale for value in values)
 
+    image = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    for left, top, colour in TILES:
+        box = place(left, top, left + TILE, top + TILE)
+        draw.rounded_rectangle(box, CORNER * scale, fill=one_colour or colour)
+    keyhole = (0, 0, 0, 0) if one_colour else INK
+    x, y, radius = KEYHOLE_CIRCLE
+    draw.ellipse(place(x - radius, y - radius, x + radius, y + radius), fill=keyhole)
+    draw.polygon([place(*point) for point in KEYHOLE_STEM], fill=keyhole)
+    return image.resize((size, size), Image.LANCZOS)
+
+
+def full_icon(size, mark_size):
+    image = Image.new("RGBA", (size, size), WHITE)
+    image.alpha_composite(logo(size, mark_size))
+    return image.convert("RGB")
+
+
+def rounded_icon(size, mark_size):
+    """For pages, where nothing else rounds the corners."""
+    big = size * OVERSAMPLE
     mask = Image.new("L", (big, big), 0)
-    draw = ImageDraw.Draw(mask)
-    draw.polygon([place(p) for p in shield_outline()], fill=255)
-    cx, cy, radius = KEYHOLE_CIRCLE
-    left, top = place((cx - radius, cy - radius))
-    right, bottom = place((cx + radius, cy + radius))
-    draw.ellipse((left, top, right, bottom), fill=0)
-    draw.polygon([place(p) for p in KEYHOLE_STEM], fill=0)
-    return mask.resize((size, size), Image.LANCZOS)
-
-
-def gradient(size):
-    """Diagonal brand gradient, top-left to bottom-right."""
-    ramp = Image.linear_gradient("L").resize((size * 2, size * 2)).rotate(45, expand=False)
-    ramp = ramp.crop((size // 2, size // 2, size // 2 + size, size // 2 + size))
-    start = Image.new("RGB", (size, size), GRADIENT_START)
-    end = Image.new("RGB", (size, size), GRADIENT_END)
-    return Image.composite(end, start, ramp)
-
-
-def white_mark(size, mark_height):
-    image = Image.new("RGBA", (size, size), (255, 255, 255, 0))
-    image.putalpha(mark_mask(size, mark_height))
-    return image
-
-
-def full_icon(size, mark_height):
-    image = gradient(size).convert("RGBA")
-    image.paste((255, 255, 255, 255), (0, 0), mark_mask(size, mark_height))
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, big - 1, big - 1), big * 0.24, fill=255)
+    image = full_icon(size, mark_size).convert("RGBA")
+    image.putalpha(mask.resize((size, size), Image.LANCZOS))
     return image
 
 
 def main():
-    # Android adaptive icon: launchers crop to the middle two thirds, so the mark stays inside it.
-    white_mark(512, 232).save(OUT + "android-icon-foreground.png")
-    gradient(512).convert("RGBA").save(OUT + "android-icon-background.png")
-    white_mark(432, 196).save(OUT + "android-icon-monochrome.png")
+    # Android adaptive icon: launchers crop to the middle two thirds, so the logo stays inside it.
+    logo(512, 218).save(APP + "android-icon-foreground.png")
+    Image.new("RGB", (512, 512), WHITE).save(APP + "android-icon-background.png")
+    logo(432, 184, WHITE).save(APP + "android-icon-monochrome.png")
     # Square icon for everything else.
-    full_icon(1024, 580).save(OUT + "icon.png")
-    full_icon(48, 30).save(OUT + "favicon.png")
-    # Splash screen: the white mark alone.
-    white_mark(288, 270).save(OUT + "splash-icon.png")
+    full_icon(1024, 635).save(APP + "icon.png")
+    rounded_icon(48, 34).save(APP + "favicon.png")
+    # Splash screen: the logo alone on white, and on its white square in dark mode, where it would get lost.
+    logo(576, 460).save(APP + "splash-icon.png")
+    rounded_icon(576, 357).save(APP + "splash-icon-dark.png")
+    rounded_icon(192, 119).save(WEBSITE + "icon.png")
+    rounded_icon(192, 119).save(WEBSITE + "icon.webp", lossless=True)
 
 
 if __name__ == "__main__":

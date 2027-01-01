@@ -1,3 +1,5 @@
+<img src="docs/img/icon.png" width="96" alt="The LocalVault logo: four coloured tiles, one with a keyhole">
+
 # LocalVault
 
 A personal password manager for Android. Passwords are stored encrypted on the phone. Nothing is sent
