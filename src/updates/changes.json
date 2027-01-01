@@ -1,5 +1,10 @@
 [
   {
+    "version": "0.11.0",
+    "date": "2027-01-01",
+    "changes": ["Deleted something by mistake? Bring it back from Settings, Recently deleted, for 30 days"]
+  },
+  {
     "version": "0.10.0",
     "date": "2027-01-01",
     "changes": [

@@ -49,6 +49,7 @@ Dark mode follows the phone's setting:
 | Import | Adds the passwords from a file Chrome exported, after showing what is in it. Never changes an entry you have, and offers to delete the file. |
 | Bank cards | Add debit and credit cards, drawn like the real ones. The number stays hidden except for its last 4 digits until you tap Show. Saving the security code is optional, and not advised. |
 | Bank accounts | Keep the details people need to send you money: name, bank, account number, IFSC code, branch, UPI ID. Share picks what to send and shows the message first. There is no place for a password or PIN, so none can be shared by mistake. |
+| Recently deleted | A deleted password, card or bank account can be brought back for 30 days, or deleted for good at once. It stays encrypted in the vault, is never filled in, and is not in backups. |
 | Past passwords | Changing a password keeps the old one: the last 5 of each, hidden until shown, and deletable. |
 | Several passwords | An entry can also hold named details (customer ID, account number, IFSC code) and hidden passwords (profile, transaction, PIN, or any other). |
 | Unlock | Fingerprint, an optional PIN, or the master password. Locks when you leave the app (at once, 1 or 5 minutes). |

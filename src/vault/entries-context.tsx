@@ -1,13 +1,23 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { addAccount, deleteAccount, listAccounts, updateAccount } from './accounts';
+import { addAccount, listAccounts, updateAccount } from './accounts';
 import type { BankAccount, BankAccountInput } from './bank-account';
 import type { BankCard, BankCardInput } from './bank-card';
 import { findBrandIcon } from './brand-icons';
-import { addCard, deleteCard, listCards, updateCard } from './cards';
+import { addCard, listCards, updateCard } from './cards';
 import { replaceContents, type VaultContents } from './contents';
+import {
+  forgetAllDeleted,
+  forgetDeleted,
+  forgetOldDeleted,
+  listDeleted,
+  moveToDeleted,
+  restoreDeleted,
+  type DeletedItem,
+  type DeletedKind,
+} from './deleted';
 import { markDriveBackupPending } from './drive-pending';
-import { addEntries, addEntry, clearHistory, deleteEntry, listEntries, setEntryApps, setEntryIcon, updateEntry } from './entries';
+import { addEntries, addEntry, clearHistory, listEntries, setEntryApps, setEntryIcon, updateEntry } from './entries';
 import type { AppLink, Entry, EntryInput } from './entry';
 import { usePreferences } from './preferences';
 import { useVault } from './session';
@@ -20,6 +30,8 @@ type EntriesStore = {
   cards: BankCard[];
   /** Every bank account in the open vault, alphabetical. Empty while locked. */
   accounts: BankAccount[];
+  /** What was deleted and can still be brought back, the newest first. Empty while locked. */
+  deleted: DeletedItem[];
   /** True once the open vault's contents are loaded. False while locked or still loading. */
   ready: boolean;
   /** Goes up every time something a backup holds has changed. */
@@ -30,17 +42,22 @@ type EntriesStore = {
   /** Adds many entries, all or nothing. */
   addAll(inputs: EntryInput[]): Promise<void>;
   update(id: string, input: EntryInput): Promise<void>;
-  remove(id: string): Promise<void>;
+  /** Takes something out of the vault. It can be brought back for a while. */
+  remove(kind: DeletedKind, id: string): Promise<void>;
+  /** Puts something deleted back in the vault. */
+  bringBack(id: string): Promise<void>;
+  /** Removes something deleted for good. */
+  forget(id: string): Promise<void>;
+  /** Removes everything deleted for good. */
+  forgetAll(): Promise<void>;
   /** Sets the apps an entry is filled into. */
   setApps(id: string, apps: AppLink[]): Promise<void>;
   /** Forgets the past passwords of an entry. */
   clearHistory(id: string): Promise<void>;
   addCard(input: BankCardInput): Promise<void>;
   updateCard(id: string, input: BankCardInput): Promise<void>;
-  removeCard(id: string): Promise<void>;
   addAccount(input: BankAccountInput): Promise<void>;
   updateAccount(id: string, input: BankAccountInput): Promise<void>;
-  removeAccount(id: string): Promise<void>;
   /** Swaps the whole vault for the given contents, all or nothing. */
   replaceAll(contents: VaultContents): Promise<void>;
   /** Downloads a site icon for every entry that has neither a built-in nor a downloaded one. */
@@ -57,8 +74,16 @@ export function useEntries(): EntriesStore {
   return store;
 }
 
-async function loadContents(db: Parameters<typeof listEntries>[0]): Promise<VaultContents> {
-  return { entries: await listEntries(db), cards: await listCards(db), accounts: await listAccounts(db) };
+type Loaded = VaultContents & { deleted: DeletedItem[] };
+
+async function loadContents(db: Parameters<typeof listEntries>[0]): Promise<Loaded> {
+  await forgetOldDeleted(db);
+  return {
+    entries: await listEntries(db),
+    cards: await listCards(db),
+    accounts: await listAccounts(db),
+    deleted: await listDeleted(db),
+  };
 }
 
 /** Keeps the vault's contents in memory while the vault is unlocked and drops them the moment it locks. */
@@ -66,11 +91,18 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
   const { db } = useVault();
   const { preferences } = usePreferences();
   // The contents are remembered together with the database they came from, so a lock hides them at once.
-  const [loaded, setLoaded] = useState<{ db: unknown } & VaultContents>({ db: null, entries: [], cards: [], accounts: [] });
+  const [loaded, setLoaded] = useState<{ db: unknown } & Loaded>({
+    db: null,
+    entries: [],
+    cards: [],
+    accounts: [],
+    deleted: [],
+  });
   const ready = db != null && loaded.db === db;
   const entries = ready ? loaded.entries : [];
   const cards = ready ? loaded.cards : [];
   const accounts = ready ? loaded.accounts : [];
+  const deleted = ready ? loaded.deleted : [];
   const [revision, setRevision] = useState(0);
 
   function markChanged() {
@@ -89,9 +121,13 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
     };
   }, [db]);
 
-  async function reload() {
+  async function refresh() {
     const open = requireDb();
     setLoaded({ db: open, ...(await loadContents(open)) });
+  }
+
+  async function reload() {
+    await refresh();
     markChanged();
   }
 
@@ -123,6 +159,7 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
     entries,
     cards,
     accounts,
+    deleted,
     ready,
     revision,
     markChanged,
@@ -153,20 +190,12 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
       await updateCard(requireDb(), id, input);
       await reload();
     },
-    async removeCard(id) {
-      await deleteCard(requireDb(), id);
-      await reload();
-    },
     async addAccount(input) {
       await addAccount(requireDb(), input);
       await reload();
     },
     async updateAccount(id, input) {
       await updateAccount(requireDb(), id, input);
-      await reload();
-    },
-    async removeAccount(id) {
-      await deleteAccount(requireDb(), id);
       await reload();
     },
     async downloadMissingIcons() {
@@ -187,9 +216,22 @@ export function EntriesProvider({ children }: { children: ReactNode }) {
       await clearHistory(requireDb(), id);
       await reload();
     },
-    async remove(id) {
-      await deleteEntry(requireDb(), id);
+    async remove(kind, id) {
+      await moveToDeleted(requireDb(), kind, id);
       await reload();
+    },
+    async bringBack(id) {
+      await restoreDeleted(requireDb(), id);
+      await reload();
+    },
+    // What was deleted is not in a backup, so forgetting it leaves the backup up to date.
+    async forget(id) {
+      await forgetDeleted(requireDb(), id);
+      await refresh();
+    },
+    async forgetAll() {
+      await forgetAllDeleted(requireDb());
+      await refresh();
     },
   };
 

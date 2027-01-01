@@ -13,6 +13,7 @@ import { Mono, Spacing, type Block } from '@/constants/theme';
 import { useNotice } from '@/hooks/use-notice';
 import { useTheme } from '@/hooks/use-theme';
 import { copySecret } from '@/vault/clipboard';
+import { KEPT_DAYS } from '@/vault/deleted';
 import { useEntries } from '@/vault/entries-context';
 import { getTileIndex, type Entry } from '@/vault/entry';
 import { describeAge, getPasswordChangedAt } from '@/vault/history';
@@ -54,14 +55,14 @@ function EntryDetails({ entry }: { entry: Entry }) {
   }
 
   function confirmDelete() {
-    Alert.alert(`Delete ${entry.title}?`, 'This password will be removed from the vault. This cannot be undone.', [
+    Alert.alert(`Delete ${entry.title}?`, `It stays in Settings, Recently deleted, for ${KEPT_DAYS} days.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
           router.back();
-          await remove(entry.id);
+          await remove('password', entry.id);
         },
       },
     ]);

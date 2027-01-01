@@ -6,6 +6,8 @@ import { Card, Divider, LinkRow } from '@/components/card';
 import { TabScreen } from '@/components/screen';
 import { useTheme } from '@/hooks/use-theme';
 import { UPDATES_SUPPORTED, useUpdates } from '@/updates/updates-context';
+import { KEPT_DAYS } from '@/vault/deleted';
+import { useEntries } from '@/vault/entries-context';
 import { usePreferences } from '@/vault/preferences';
 import { useVault } from '@/vault/session';
 
@@ -16,6 +18,7 @@ export default function SettingsScreen() {
   const vault = useVault();
   const { lastBackupAt } = usePreferences().preferences;
   const { update } = useUpdates();
+  const { deleted } = useEntries();
 
   function confirmErase() {
     Alert.alert(
@@ -103,6 +106,14 @@ export default function SettingsScreen() {
           hint="Add the passwords you saved in Chrome"
           opens
           onPress={() => router.push('/import')}
+        />
+        <Divider />
+        <LinkRow
+          icon="trash"
+          label="Recently deleted"
+          hint={deleted.length === 0 ? `Nothing deleted in the last ${KEPT_DAYS} days` : `${deleted.length} can be brought back`}
+          opens
+          onPress={() => router.push('/deleted')}
         />
         {UPDATES_SUPPORTED && (
           <>

@@ -8,7 +8,9 @@ information about how you use the app.
 
 ## What stays on your phone
 
-- Everything you save in the app: names, usernames, passwords, notes and past passwords. It is encrypted.
+- Everything you save in the app: names, usernames, passwords, notes, past passwords, bank cards and bank
+  accounts. It is encrypted.
+- What you deleted in the last 30 days, so you can bring it back. It is encrypted too, and not in backups.
 - Your settings. If you connect Google Drive, this includes the email address of the connected account.
 
 Your master password is never stored. The app has no analytics, no advertising and no crash reporting.
@@ -55,7 +57,9 @@ When you export a backup, you choose where the encrypted file goes. After that, 
 
 ## Deleting your data
 
-- **On your phone:** use Settings → Erase this vault, or uninstall the app.
+- **One item:** delete it, then use Settings → Recently deleted → Delete for good. Otherwise it is removed the
+  first time you open the vault after 30 days.
+- **Everything on your phone:** use Settings → Erase this vault, or uninstall the app.
 - **In Google Drive:** erasing the vault or disconnecting Drive leaves the backup in your Drive. To delete
   it, open Google Drive on a computer, then Settings → Manage apps → LocalVault → Options → Delete hidden
   app data. You can also remove the app's access at

@@ -3,6 +3,7 @@ import type { BankAccountInput } from './bank-account';
 import type { BankCardInput } from './bank-card';
 import { addCard, deleteCard, listCards, updateCard } from './cards';
 import { replaceContents } from './contents';
+import { countDaysLeft, forgetAllDeleted, forgetDeleted, forgetOldDeleted, listDeleted, moveToDeleted, restoreDeleted } from './deleted';
 import {
   addEntries,
   addEntry,
@@ -432,4 +433,115 @@ describe('bank accounts', () => {
     await replaceContents(db, { entries: [], cards: [], accounts: [{ ...account, bank: 'Restored' }] });
     expect((await listAccounts(db)).map(({ bank }) => bank)).toEqual(['Restored']);
   });
+});
+
+describe('recently deleted', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const card: BankCardInput = {
+    name: 'Travel', kind: 'Credit', number: '4111111111111111', holder: '', expiry: '', code: '', notes: '', color: '',
+  };
+  const account: BankAccountInput = {
+    bank: 'Everyday Bank', holder: 'Anna', number: '001234567890', ifsc: '', branch: '', kind: 'Savings', upi: '', color: '',
+  };
+
+  it('brings a password back exactly as it was, with its past passwords, icon and apps', async () => {
+    const db = await openMigrated();
+    const { id } = await addEntry(db, { ...gmail, extras: [{ name: 'PIN', value: '12', secret: true }] });
+    await updateEntry(db, id, { ...gmail, password: 'Other-Pass-91!kL' });
+    await setEntryIcon(db, id, 'data:image/png;base64,AAEC');
+    await setEntryApps(db, id, [{ packageName: 'com.mail', signer: 'ab', name: 'Mail' }]);
+    const before = await findEntry(db, id);
+
+    await moveToDeleted(db, 'password', id, 5000);
+
+    expect(await listEntries(db)).toEqual([]);
+    expect(await listDeleted(db)).toEqual([{ id, kind: 'password', name: 'Gmail', deletedAt: 5000 }]);
+
+    await restoreDeleted(db, id);
+
+    expect(await findEntry(db, id)).toEqual(before);
+    expect(await listDeleted(db)).toEqual([]);
+  });
+
+  it('brings cards and bank accounts back, and lists the newest first', async () => {
+    const db = await openMigrated();
+    await addCard(db, card);
+    await addAccount(db, account);
+    const before = { cards: await listCards(db), accounts: await listAccounts(db) };
+
+    await moveToDeleted(db, 'card', before.cards[0].id, 1000);
+    await moveToDeleted(db, 'account', before.accounts[0].id, 2000);
+
+    expect({ cards: await listCards(db), accounts: await listAccounts(db) }).toEqual({ cards: [], accounts: [] });
+    const deleted = await listDeleted(db);
+    expect(deleted.map(({ name }) => name)).toEqual(['Everyday Bank', 'Travel']);
+
+    for (const { id } of deleted) await restoreDeleted(db, id);
+
+    expect({ cards: await listCards(db), accounts: await listAccounts(db) }).toEqual(before);
+  });
+
+  it('removes for good after 30 days, and not before', async () => {
+    const db = await openMigrated();
+    const { id } = await addEntry(db, gmail);
+    await moveToDeleted(db, 'password', id, 1000);
+
+    await forgetOldDeleted(db, 999 + 30 * DAY);
+    expect(await listDeleted(db)).toHaveLength(1);
+
+    await forgetOldDeleted(db, 1000 + 30 * DAY);
+    expect(await listDeleted(db)).toEqual([]);
+  });
+
+  it('can be removed for good at once, one or all', async () => {
+    const db = await openMigrated();
+    const ids = [];
+    for (const title of ['A', 'B', 'C']) ids.push((await addEntry(db, { ...gmail, title })).id);
+    for (const id of ids) await moveToDeleted(db, 'password', id, 1000);
+
+    await forgetDeleted(db, ids[1]);
+    expect((await listDeleted(db)).map(({ name }) => name).sort()).toEqual(['A', 'C']);
+
+    await forgetAllDeleted(db);
+    expect(await listDeleted(db)).toEqual([]);
+  });
+
+  it('survives restoring a backup, except for what the backup brings back', async () => {
+    const db = await openMigrated();
+    const inBackup = await addEntry(db, gmail);
+    const other = await addEntry(db, { ...gmail, title: 'Other' });
+    await moveToDeleted(db, 'password', inBackup.id, 1000);
+    await moveToDeleted(db, 'password', other.id, 1000);
+
+    await replaceContents(db, { entries: [inBackup], cards: [], accounts: [] });
+
+    expect((await listEntries(db)).map(({ title }) => title)).toEqual(['Gmail']);
+    expect((await listDeleted(db)).map(({ name }) => name)).toEqual(['Other']);
+  });
+
+  it('works in a vault made before it existed', async () => {
+    const db = await openMigrated();
+    const { id } = await addEntry(db, gmail);
+    await db.execAsync('DROP TABLE deleted; PRAGMA user_version = 7;');
+
+    await migrate(db);
+    await moveToDeleted(db, 'password', id);
+
+    expect(await listDeleted(db)).toHaveLength(1);
+  });
+
+  it('ignores an id it does not know', async () => {
+    const db = await openMigrated();
+    await moveToDeleted(db, 'password', 'nope');
+    await restoreDeleted(db, 'nope');
+    expect([await listEntries(db), await listDeleted(db)]).toEqual([[], []]);
+  });
+
+  it.each([
+    [0, 30],
+    [1, 30],
+    [DAY, 29],
+    [29.5 * DAY, 1],
+    [31 * DAY, 1],
+  ])('counts the days left after %d ms as %d', (passed, days) => expect(countDaysLeft(1000, 1000 + passed)).toBe(days));
 });

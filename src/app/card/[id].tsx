@@ -12,6 +12,7 @@ import { useNotice } from '@/hooks/use-notice';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCardNumber, isExpired, maskCardNumber, type BankCard } from '@/vault/bank-card';
 import { copySecret } from '@/vault/clipboard';
+import { KEPT_DAYS } from '@/vault/deleted';
 import { useEntries } from '@/vault/entries-context';
 import { usePreferences } from '@/vault/preferences';
 
@@ -42,7 +43,7 @@ type Detail = {
 function CardDetails({ card }: { card: BankCard }) {
   const theme = useTheme();
   const seconds = usePreferences().preferences.clipboardSeconds;
-  const { removeCard } = useEntries();
+  const { remove } = useEntries();
   /** Which hidden detail is readable. Showing one hides the other. */
   const [shown, setShown] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
@@ -56,14 +57,14 @@ function CardDetails({ card }: { card: BankCard }) {
   }
 
   function confirmDelete() {
-    Alert.alert(`Delete ${card.name}?`, 'This card will be removed from the vault. This cannot be undone.', [
+    Alert.alert(`Delete ${card.name}?`, `It stays in Settings, Recently deleted, for ${KEPT_DAYS} days.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
           router.back();
-          await removeCard(card.id);
+          await remove('card', card.id);
         },
       },
     ]);

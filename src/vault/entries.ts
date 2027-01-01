@@ -16,7 +16,7 @@ export type SqlDatabase = {
   withTransactionAsync(task: () => Promise<void>): Promise<void>;
 };
 
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
 /** A row as stored: the extra fields, the history and the linked apps are kept as JSON text. */
 type EntryRow = Omit<Entry, 'extras' | 'history' | 'apps'> & { extras: string; history: string; apps: string };
@@ -91,6 +91,16 @@ export async function migrate(db: SqlDatabase): Promise<void> {
         color TEXT NOT NULL,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
+      );
+    `);
+    // Version 8 keeps what was deleted for a while. `content` is the whole item as JSON text.
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS deleted (
+        id TEXT PRIMARY KEY NOT NULL,
+        kind TEXT NOT NULL,
+        name TEXT NOT NULL,
+        content TEXT NOT NULL,
+        deleted_at INTEGER NOT NULL
       );
     `);
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
